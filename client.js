@@ -94,7 +94,8 @@ window.__ModuleLoader__.load({
       // ---- Editor + file-tree layout ----
       '.ce-main{display:flex;flex:1;min-height:0;}',
       '.ce-content{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0;}',
-      '.ce-sidebar{flex:none;width:250px;min-width:180px;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;border-left:1px solid var(--dsw-alias-border-l1);font-size:13px;line-height:20px;color:var(--dsw-alias-label-primary);}',
+      '.ce-sidebar{flex:none;width:250px;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;border-left:1px solid var(--dsw-alias-border-l1);font-size:13px;line-height:20px;color:var(--dsw-alias-label-primary);transition:width 160ms ease;}',
+      '.ce-sidebar[data-folded]{width:34px;}',
       '.ce-tree-row{display:flex;align-items:center;gap:6px;box-sizing:border-box;width:100%;padding:2px 6px;border:none;border-radius:var(--dsw-radius-sm);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;}',
       '.ce-tree-row:hover{background:var(--dsw-alias-interactive-bg-hover);}',
       '.ce-tree-selected{background:var(--dsw-alias-interactive-bg-hover);}',
@@ -106,6 +107,9 @@ window.__ModuleLoader__.load({
       '.ce-fs-btn:hover{background:var(--dsw-alias-interactive-bg-hover);}',
       '.ce-fs-path{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary);}',
       '.ce-fs-list{flex:1;min-height:0;overflow:auto;padding:4px 6px;}',
+      // ---- Foldable sidebar (file-tree rail) ----
+      '.ce-fs-rail{flex:1;display:flex;flex-direction:column;align-items:flex-start;padding:8px 5px;}',
+      '@media (prefers-reduced-motion: reduce){.ce-sidebar{transition:none;}}',
     ].join('\n');
 
     // ---- Small pure helpers ----
@@ -630,6 +634,14 @@ window.__ModuleLoader__.load({
       // True while `cwd` was restored from storage and not yet confirmed by a
       // successful `ls`; used to fall back to home if that path no longer exists.
       const restoredRef = React.useRef(false);
+      const [folded, setFolded] = React.useState(() => {
+        try { return window.localStorage.getItem('corpora-editor.fileTreeFolded') === '1'; } catch { return false; }
+      });
+      const toggleFold = () => setFolded((prev) => {
+        const next = !prev;
+        try { window.localStorage.setItem('corpora-editor.fileTreeFolded', next ? '1' : '0'); } catch { /* noop */ }
+        return next;
+      });
 
       React.useEffect(() => {
         mounted.current = true;
@@ -660,7 +672,7 @@ window.__ModuleLoader__.load({
       }, [cwd]);
 
       React.useEffect(() => {
-        if (cwd == null || sessionId == null || remote == null) return;
+        if (folded || cwd == null || sessionId == null || remote == null) return;
         let cancelled = false;
         setEntries({ status: 'loading', dirs: [], files: [] });
         runShell(sessionId, 'ls -1p --color=never -- ' + shellQuote(cwd))
@@ -696,16 +708,23 @@ window.__ModuleLoader__.load({
             }
           });
         return () => { cancelled = true; };
-      }, [cwd, sessionId]);
+      }, [cwd, sessionId, folded]);
 
       const goUp = () => { if (cwd != null) setCwd(parentDir(cwd)); };
       const goHome = () => { if (homePath != null) setCwd(homePath); };
 
-      return h('div', { className: 'ce-fs' },
-        h('div', { className: 'ce-fs-toolbar' },
-          h('button', { type: 'button', className: 'ce-fs-btn', onClick: goUp, title: 'Up', 'aria-label': 'Up' }, '↑'),
-          h('button', { type: 'button', className: 'ce-fs-btn', onClick: goHome, title: 'Home', 'aria-label': 'Home' }, '⌂'),
-          h('span', { className: 'ce-fs-path', title: cwd ?? '' }, cwd ?? '')),
+      if (folded) {
+        return h('div', { className: 'ce-sidebar', 'data-folded': '' },
+          h('div', { className: 'ce-fs-rail' },
+            h('button', { type: 'button', className: 'ce-fs-btn', onClick: toggleFold, title: t('tree.expand'), 'aria-label': t('tree.expand') }, '«')));
+      }
+      return h('div', { className: 'ce-sidebar' },
+        h('div', { className: 'ce-fs' },
+          h('div', { className: 'ce-fs-toolbar' },
+            h('button', { type: 'button', className: 'ce-fs-btn', onClick: goUp, title: 'Up', 'aria-label': 'Up' }, '↑'),
+            h('button', { type: 'button', className: 'ce-fs-btn', onClick: goHome, title: 'Home', 'aria-label': 'Home' }, '⌂'),
+            h('span', { className: 'ce-fs-path', title: cwd ?? '' }, cwd ?? ''),
+            h('button', { type: 'button', className: 'ce-fs-btn', onClick: toggleFold, title: t('tree.collapse'), 'aria-label': t('tree.collapse') }, '»')),
         h('div', { className: 'ce-fs-list' },
           entries.status === 'loading'
             ? h('div', { className: 'ce-tree-note' }, '…')
@@ -727,7 +746,7 @@ window.__ModuleLoader__.load({
                   h('span', null, f.name))),
                   entries.dirs.length === 0 && entries.files.length === 0
                     ? h('div', { className: 'ce-tree-note' }, t('view.emptyDir'))
-                    : null)));
+                    : null))));
     }
 
     // ---- Read one file's bytes; returns { status, text, data, absolutePath } ----
@@ -971,8 +990,7 @@ window.__ModuleLoader__.load({
         saveError == null ? null : h('div', { className: 'ce-save-error' }, saveError),
         h('div', { className: 'ce-main' },
           h('div', { className: 'ce-content' }, body),
-          h('div', { className: 'ce-sidebar' },
-            h(FileTree, { sessionId, t, selectedPath, onSelect: setSelectedPath }))));
+          h(FileTree, { sessionId, t, selectedPath, onSelect: setSelectedPath })));
     }
 
     // Error boundary: a render/effect error must not blank the whole view.
@@ -1014,6 +1032,8 @@ window.__ModuleLoader__.load({
             'view.dirError': 'Could not list this folder.',
             'view.emptyDir': 'No files here.',
             'view.truncated': 'Some entries are hidden.',
+            'tree.collapse': 'Hide file tree',
+            'tree.expand': 'Show file tree',
             'mode.edit': 'Edit',
             'mode.preview': 'Preview',
             'mode.editDisabled': 'This file is preview-only.',
@@ -1030,6 +1050,8 @@ window.__ModuleLoader__.load({
             'view.dirError': 'No se pudo listar esta carpeta.',
             'view.emptyDir': 'No hay archivos aquí.',
             'view.truncated': 'Algunas entradas están ocultas.',
+            'tree.collapse': 'Ocultar árbol de archivos',
+            'tree.expand': 'Mostrar árbol de archivos',
             'mode.edit': 'Editar',
             'mode.preview': 'Vista previa',
             'mode.editDisabled': 'Este archivo es de solo vista previa.',
@@ -1046,6 +1068,8 @@ window.__ModuleLoader__.load({
             'view.dirError': '无法列出此文件夹。',
             'view.emptyDir': '此处没有文件。',
             'view.truncated': '部分条目已隐藏。',
+            'tree.collapse': '隐藏文件树',
+            'tree.expand': '显示文件树',
             'mode.edit': '编辑',
             'mode.preview': '预览',
             'mode.editDisabled': '此文件仅支持预览。',
@@ -1062,6 +1086,8 @@ window.__ModuleLoader__.load({
             'view.dirError': 'このフォルダーを一覧表示できませんでした。',
             'view.emptyDir': 'ここにファイルはありません。',
             'view.truncated': '一部のエントリは非表示です。',
+            'tree.collapse': 'ファイルツリーを隠す',
+            'tree.expand': 'ファイルツリーを表示',
             'mode.edit': '編集',
             'mode.preview': 'プレビュー',
             'mode.editDisabled': 'このファイルはプレビューのみです。',
@@ -1078,6 +1104,8 @@ window.__ModuleLoader__.load({
             'view.dirError': 'Impossible de lister ce dossier.',
             'view.emptyDir': 'Aucun fichier ici.',
             'view.truncated': 'Certaines entrées sont masquées.',
+            'tree.collapse': "Masquer l'arborescence",
+            'tree.expand': "Afficher l'arborescence",
             'mode.edit': 'Modifier',
             'mode.preview': 'Aperçu',
             'mode.editDisabled': 'Ce fichier est en lecture seule.',
@@ -1094,6 +1122,8 @@ window.__ModuleLoader__.load({
             'view.dirError': 'Dieser Ordner konnte nicht aufgelistet werden.',
             'view.emptyDir': 'Keine Dateien hier.',
             'view.truncated': 'Einige Einträge sind ausgeblendet.',
+            'tree.collapse': 'Dateibaum ausblenden',
+            'tree.expand': 'Dateibaum einblenden',
             'mode.edit': 'Bearbeiten',
             'mode.preview': 'Vorschau',
             'mode.editDisabled': 'Diese Datei ist nur zur Vorschau verfügbar.',
@@ -1110,6 +1140,8 @@ window.__ModuleLoader__.load({
             'view.dirError': 'Не удалось показать содержимое этой папки.',
             'view.emptyDir': 'Здесь нет файлов.',
             'view.truncated': 'Некоторые записи скрыты.',
+            'tree.collapse': 'Скрыть дерево файлов',
+            'tree.expand': 'Показать дерево файлов',
             'mode.edit': 'Правка',
             'mode.preview': 'Предпросмотр',
             'mode.editDisabled': 'Этот файл доступен только для просмотра.',
@@ -1126,6 +1158,8 @@ window.__ModuleLoader__.load({
             'view.dirError': 'Não foi possível listar esta pasta.',
             'view.emptyDir': 'Nenhum arquivo aqui.',
             'view.truncated': 'Algumas entradas estão ocultas.',
+            'tree.collapse': 'Ocultar árvore de arquivos',
+            'tree.expand': 'Mostrar árvore de arquivos',
             'mode.edit': 'Editar',
             'mode.preview': 'Pré-visualizar',
             'mode.editDisabled': 'Este arquivo é somente visualização.',
