@@ -24,7 +24,9 @@ between an **Edit** mode and a **Preview** mode.
 - **PDF preview** — `.pdf` files render in the browser's built-in viewer and
   are **preview-only**: Edit and Save are disabled for them.
 - **Image preview** — raster images (PNG, JPEG, GIF, WebP, BMP, ICO, AVIF)
-  render inline and are **preview-only**: Edit and Save are disabled for them.
+  render centered and are **preview-only** (Edit and Save are disabled), with
+  zoom and pan (scroll to zoom around the cursor, drag to pan, click the % to
+  re-fit).
 - **Save to disk** — writes your text edits back to the workspace file.
 - **Built-in file tree** — a file tree in the panel's right bar browses the
   workspace; pick a file to edit or preview it.
