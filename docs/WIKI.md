@@ -1,4 +1,4 @@
-# Corpora Editor — Wiki
+# dsh-library — Wiki
 
 ## FAQ
 
@@ -7,8 +7,8 @@ DSH exposes no client-side file-write API, so the editor writes through the
 terminal controller (the only client-accessible write path). The terminal is
 created, runs a shell command, and is closed immediately.
 
-**Why is the Corpora view empty?**
-Open a text/Markdown file in the right sidebar's **Files** tab first; the Corpora
+**Why is the Library view empty?**
+Open a text/Markdown file in the right sidebar's **Files** tab first; the Library
 view mirrors whichever file is open there. If you're on a non-file tab (the
 Files tree itself, a plan, subagents…), the view shows the empty hint.
 
@@ -21,7 +21,7 @@ ICO, AVIF) render inline; both are preview-only, with Edit and Save disabled.
 
 **Does it remember where I was?**
 Yes. The file tree stores the last directory you browsed in the browser
-(`localStorage`) and restores it the next time you open the Corpora view. If
+(`localStorage`) and restores it the next time you open the Library view. If
 that directory was deleted or is now unreadable, it falls back to your home
 directory.
 
@@ -46,7 +46,7 @@ silently succeeding.
 
 | Symptom | Likely cause / fix |
 |---|---|
-| Corpora tab missing | Plugin not enabled, or the client half didn't reload. Re-enable the row and hard-refresh the page. |
+| Library tab missing | Plugin not enabled, or the client half didn't reload. Re-enable the row and hard-refresh the page. |
 | "Could not read this file" | File is too large (over ~32 MiB) or unreadable. Try a smaller file. |
 | Save does nothing | Save is disabled until there are unsaved edits (`draft ≠ savedText`). |
 | Save error "save failed (exit status …)" | The path is unwritable or the directory is missing. Check the file location. |
@@ -71,5 +71,5 @@ silently succeeding.
   mode and disables Edit/Save.
 - **`kind`** — a `FILE_TYPES` field on binary entries selecting the renderer
   (`'pdf'` → `<iframe>`, `'image'` → `<img>`).
-- **`lastCwd`** — the browser `localStorage` key (`corpora-editor.lastCwd`) that
+- **`lastCwd`** — the browser `localStorage` key (`dsh-library.lastCwd`) that
   stores the last directory browsed in the file tree.

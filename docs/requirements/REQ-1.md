@@ -2,12 +2,12 @@
 
 ## Summary
 
-Preview `.pdf` files and raster images in the Corpora panel, and make them
+Preview `.pdf` files and raster images in the Library panel, and make them
 read-only: Edit and Save are disabled while a binary file is open.
 
 ## Motivation
 
-The Corpora panel already reads arbitrary files, but everything was decoded as
+The Library panel already reads arbitrary files, but everything was decoded as
 UTF-8 text — a PDF or image is binary, so it showed as garbage. Previewing these
 common binary formats is high-value, but the editor has no text model for them,
 so editing must be disabled rather than silently corrupting the file.

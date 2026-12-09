@@ -1,8 +1,8 @@
-# Corpora Editor
+# dsh-library
 
 A DeepSeek Harness (DSH) plugin that turns the chat session into a small,
 VSCode-style editor for **text-encoded files**, plus a **read-only preview for
-PDF and image files**. It adds a **Corpora Editor** panel to the left sidebar
+PDF and image files**. It adds a **dsh-library** panel to the left sidebar
 (beside Plugins and Automation tasks) where you can edit a file and switch
 between an **Edit** mode and a **Preview** mode.
 
@@ -42,14 +42,14 @@ between an **Edit** mode and a **Preview** mode.
 1. Copy this directory somewhere on disk (it is a local bundle).
 2. In DSH, open **Settings → Plugins → Add plugin** and choose the directory
    containing `package.json`.
-3. Enable the **Corpora Editor** row if it is not enabled automatically.
+3. Enable the **dsh-library** row if it is not enabled automatically.
 
 Or, if you manage plugins through the plugin manager, install the bundle from
 this directory (`install_bundle`).
 
 ## Usage
 
-1. Click **Corpora** in the left sidebar.
+1. Click **Library** in the left sidebar.
 2. In the panel's right bar, browse the file tree and pick a file.
 3. Use **Edit** to change the content, **Preview** to see it rendered, and
    **Save** to write it back.

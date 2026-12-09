@@ -3,12 +3,12 @@
 ## Summary
 
 Persist the file tree's current directory and restore it the next time the
-Corpora view opens, so the user resumes where they left off instead of the
+Library view opens, so the user resumes where they left off instead of the
 session home.
 
 ## Motivation
 
-Re-entering the Corpora view always reset the file explorer to the session's
+Re-entering the Library view always reset the file explorer to the session's
 `$HOME`, so a user who regularly works in a deep path had to navigate back to it
 every time they returned from the chat session.
 
@@ -16,7 +16,7 @@ every time they returned from the chat session.
 
 - Navigating in the file tree (folder rows, `↑`, `⌂`) persists the current
   directory.
-- Leaving the Corpora view and re-entering it restores the last directory.
+- Leaving the Library view and re-entering it restores the last directory.
 - The remembered directory survives a full page reload and a DSH restart (same
   browser origin).
 - If the remembered directory no longer exists or is unreadable, the view falls
@@ -26,7 +26,7 @@ every time they returned from the chat session.
 ## Design notes / constraints
 
 - **Storage is browser `localStorage`** under the key
-  `corpora-editor.lastCwd`. It is best-effort: reads/writes are wrapped in
+  `dsh-library.lastCwd`. It is best-effort: reads/writes are wrapped in
   try/catch, so a browser with storage disabled or full degrades to the home
   directory rather than failing.
 - **Write:** a `useEffect` watching `cwd` writes the value on every navigation.

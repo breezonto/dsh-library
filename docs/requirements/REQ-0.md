@@ -1,4 +1,4 @@
-# REQ-0 — Baseline requirements (Corpora Editor)
+# REQ-0 — Baseline requirements (dsh-library)
 
 > This is the baseline requirements document. New requirements are added as
 > `REQ-1.md`, `REQ-2.md`, … in this folder, one file per requirement/feature,
@@ -9,7 +9,7 @@
 
 | # | Requirement | Status |
 |---|---|---|
-| 1 | Left-sidebar **Corpora** panel (beside Plugins / Automation tasks). | ✅ |
+| 1 | Left-sidebar **Library** panel (beside Plugins / Automation tasks). | ✅ |
 | 2 | Free file explorer in the panel's right bar: lists any folder via a persistent terminal (`ls -1p`), `↑`/`⌂` navigation, independent of the session workspace. | ✅ |
 | 3 | Edit / Preview modes with a mode switch. | ✅ |
 | 4 | Auto-detected file-type label (Markdown, JSON, CSV, XML, plain text) with syntax highlighting; renderers are an extensible registry. | ✅ |

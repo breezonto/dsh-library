@@ -1,4 +1,4 @@
-# Corpora Editor — Development Guide
+# dsh-library — Development Guide
 
 ## Requirements
 
@@ -19,21 +19,21 @@ restart:
 
 1. Edit `client.js` (or `package.json`, locale files, patch).
 2. Re-compose the plugin: `plugin_manager` `set_plugin`,
-   `target: 'include:corpora-editor'`, `enabled: true`.
+   `target: 'include:dsh-library'`, `enabled: true`.
    (`application: applied` is the authoritative signal.)
 3. Verify registration live: `cordis_inspect` → `Slots.listSubTree`,
    `{ root: 'sidebar.panellist' }` (expect an `active` occupant with
-   `id: 'corpora'`, `order: 5`) and `{ root: 'main' }` (expect an `active`
-   `corpora` key).
+   `id: 'library'`, `order: 5`) and `{ root: 'main' }` (expect an `active`
+   `library` key).
 
 If the browser page has not picked up the change, hard-refresh it (client HMR
 only rebuilds while the dev watcher runs).
 
 ## Manual test checklist
 
-1. Click **Corpora** in the left sidebar.
+1. Click **Library** in the left sidebar.
 2. In the right bar, use `↑`/`⌂` and folder rows to navigate; pick a text file.
-3. Navigate into a subfolder, leave the Corpora view (open another panel), then
+3. Navigate into a subfolder, leave the Library view (open another panel), then
    return — the tree resumes in that subfolder, not the home directory.
 4. Toggle **Edit**, change text, toggle **Preview** — the preview reflects edits.
 5. The **file-type label** shows the auto-detected renderer.
@@ -88,7 +88,7 @@ Binary previews need the raw bytes, not decoded text:
 1. Add a `FILE_TYPES` entry with `binary: true` and a `kind` (and no `render`).
 2. Extend `binaryMimeFor(type, name)` in `client.js` to return that kind's MIME
    type.
-3. If the kind isn't `pdf` or `image`, add a body branch in `CorporaPage`
+3. If the kind isn't `pdf` or `image`, add a body branch in `LibraryPage`
    (mirror the PDF/image branch) that renders from `fileText.data` via
    `useObjectUrl(data, mime)`.
 4. Edit/Save are disabled automatically: the `binary` flag forces Preview mode
@@ -101,7 +101,7 @@ Binary previews need the raw bytes, not decoded text:
 - Register resources inside `apply` via `ctx.effect(...)` and return disposers.
 - Keep per-file/per-session state in React hooks (`useState`/`useRef`); the
   module-level `remote` and `sidebarRight` are set once in `apply`.
-- Visible text goes through `t(...)` (locale namespace `corpora-editor`); add
+- Visible text goes through `t(...)` (locale namespace `dsh-library`); add
   the key to all 8 locale dicts in `apply` and to `locale/*.json` for metadata.
 - No `dangerouslySetInnerHTML`; build all markup with `React.createElement`
   (already enforced by the module-loader environment).

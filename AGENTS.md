@@ -5,7 +5,7 @@
 
 ## What this is
 
-**Corpora Editor** is a DeepSeek Harness (DSH) plugin that adds a **Corpora**
+**dsh-library** is a DeepSeek Harness (DSH) plugin that adds a **Library**
 panel to the left sidebar (beside Plugins and Automation tasks) for editing and
 previewing text-encoded files, plus a read-only preview for PDF and image
 files. It has a free file explorer in the panel's right bar (browse any folder
@@ -70,14 +70,14 @@ These facts cost a lot of investigation to establish and are easy to get wrong:
 - **Add a binary file type (PDF / images):** add a `FILE_TYPES` entry with
   `{ id, label, match(name), binary: true, kind }` (no `render`), extend
   `binaryMimeFor` with its MIME, and (for new kinds) a view branch in
-  `CorporaPage` that renders from `fileText.data` via `useObjectUrl` (see the
+  `LibraryPage` that renders from `fileText.data` via `useObjectUrl` (see the
   PDF and image branches); the `binary` flag forces Preview mode and disables
   Edit/Save automatically.
-- **Add a toolbar action / mode:** edit `CorporaPage`'s header (`ce-controls`)
+- **Add a toolbar action / mode:** edit `LibraryPage`'s header (`ce-controls`)
   and its state. Keep state as React `useState`/`useRef`; the module already
   holds `remote` and `sidebarRight` service references set in `apply`.
 - **After any `client.js`/`package.json` change:** `plugin_manager`
-  `set_plugin` with `target: 'include:corpora-editor'`, `enabled: true` to
+  `set_plugin` with `target: 'include:dsh-library'`, `enabled: true` to
   recompose; verify with `cordis_inspect` `Slots.listSubTree`
-  `{ root: 'sidebar.panellist' }` (expect an `active` `corpora` occupant, order
-  5) and `{ root: 'main' }` (expect an `active` `corpora` key).
+  `{ root: 'sidebar.panellist' }` (expect an `active` `library` occupant, order
+  5) and `{ root: 'main' }` (expect an `active` `library` key).

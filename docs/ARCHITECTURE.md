@@ -1,17 +1,17 @@
-# Corpora Editor — Architecture
+# dsh-library — Architecture
 
 ## Overview
 
-Corpora Editor is a DSH **bundle**: a package whose `package.json` declares
+dsh-library is a DSH **bundle**: a package whose `package.json` declares
 `dsh.bundle.patch` and `dsh.client`. It has a trivial Host half and a
 self-contained browser half.
 
 ```
 browser (client.js)                      Host process
 ┌─────────────────────────────┐          ┌────────────────────────┐
-│ sidebar.panellist "corpora" │          │ workspaceFiles Remote   (read) │
-│ main "corpora"              │          │ terminal Remote  (list+write) │
-│   CorporaPage (React)       │── read ─▶│                               │
+│ sidebar.panellist "library" │          │ workspaceFiles Remote   (read) │
+│ main "library"              │          │ terminal Remote  (list+write) │
+│   LibraryPage (React)       │── read ─▶│                               │
 │   ├─ useCurrentSession      │          └───────────────────────────────┘
 │   ├─ FileTree (shell ls)    │
 │   ├─ useFileText            │
@@ -50,8 +50,8 @@ browser (client.js)                      Host process
    controller. Content is base64-encoded and chunked (PTY line limit), piped
    into `base64 -d > <path>`, and a trailing sentinel carries the exit status so
    failures are detected. Never called for binary files.
-7. **`CorporaPage`** — the React component registered into the root-scoped
-   `main` slot (key `corpora`), addressed by the `sidebar.panellist` entry.
+7. **`LibraryPage`** — the React component registered into the root-scoped
+   `main` slot (key `library`), addressed by the `sidebar.panellist` entry.
    Owns editor state (`draft`, `savedText`, `mode`, `typeId`, `saving`,
    `saveError`) and renders the header (title, mode toggle, file-type label,
    Save button) and the body (textarea, rendered text preview, PDF iframe, or
@@ -62,11 +62,11 @@ browser (client.js)                      Host process
 
 ```
 FileTree: click a file (absolute path)
-   └─▶ CorporaPage sets selectedPath
+   └─▶ LibraryPage sets selectedPath
         └─▶ useFileText readBytes  →  { text, data, absolutePath }
              ├─ binary (PDF/image): useObjectUrl(data, mime) → <iframe>/<img src=blobUrl>
              │                      Edit/Save disabled, mode forced to Preview
-             └─ text:              CorporaPage draft = text
+             └─ text:              LibraryPage draft = text
                                     ├─ Edit:    <textarea> edits draft
                                     ├─ Preview: FILE_TYPES[typeId].render(draft)
                                     └─ Save:    saveFile(absolutePath, draft) via terminal
@@ -76,8 +76,8 @@ FileTree: click a file (absolute path)
 
 | API | Use |
 |---|---|
-| `sidebar.panellist` slot | Registers the left-sidebar panel icon (id `corpora`, order 5). |
-| `main` slot | Registers the panel page (key `corpora`). |
+| `sidebar.panellist` slot | Registers the left-sidebar panel icon (id `library`, order 5). |
+| `main` slot | Registers the panel page (key `library`). |
 | `ctx.remote.workspaceFiles.readBytes(sessionId, path, {}, signal)` | Read a file (absolute or workspace-relative). |
 | `ctx.remote.terminal.create/attach/close` | List folders (shell `ls`) and save files. |
 | `ctx.sidebarRight.mounted` | The on-screen session (fallback: `useSessions`). |
@@ -95,9 +95,9 @@ inject: ['slots', 'locale', 'remote', 'remote.workspaceFiles', 'remote.terminal'
   other code changes.
 - **New binary file type:** add a `FILE_TYPES` entry with `binary: true` and a
   `kind`, extend `binaryMimeFor` with its MIME, and (if it isn't `pdf` or
-  `image`) add a branch in `CorporaPage`'s body that renders from
+  `image`) add a branch in `LibraryPage`'s body that renders from
   `fileText.data`; Edit/Save disable for free via the `binary` flag.
-- **New toolbar control:** edit the `ce-controls` block in `CorporaPage`.
+- **New toolbar control:** edit the `ce-controls` block in `LibraryPage`.
 - **New mode:** add a value to `mode` state and a branch in the body render.
 - **Better save:** replace `saveFile`'s terminal backend (or add a proper write
   Remote if one becomes available) without touching the view.

@@ -1,13 +1,13 @@
-/* Corpora Editor — edit and preview text-encoded files (and preview PDFs and
+/* dsh-library — edit and preview text-encoded files (and preview PDFs and
  * images) in the chat session.
  *
- * A "Corpora" conversation view (top bar) that edits the file selected in the
- * panel's built-in file tree. Two modes — Edit and Preview — switch through a
- * toggle, and a file-type label shows the detected renderer. File types are a
- * small extensible registry so JSON, XML, CSV etc. can be added later without
- * touching the editor shell. Binary types (PDF, images) set `binary: true`: the
- * view renders them from the raw bytes (a Blob URL — an <iframe> for PDF, an
- * <img> for images) and disables Edit/Save.
+ * A "Library" panel (left sidebar) that edits the file selected in the panel's
+ * built-in file tree. Two modes — Edit and Preview — switch through a toggle,
+ * and a file-type label shows the detected renderer. File types are a small
+ * extensible registry so JSON, XML, CSV etc. can be added later without touching
+ * the editor shell. Binary types (PDF, images) set `binary: true`: PDF renders
+ * from the raw bytes (a Blob URL in an <iframe>), and images render in Preview
+ * or on an infinite pan/zoom canvas in Edit mode.
  *
  * Reads go through the `workspaceFiles` Remote namespace; saves go through the
  * terminal controller (the only client-accessible write path). Nothing here
@@ -15,13 +15,13 @@
  */
 
 window.__ModuleLoader__.load({
-  id: '@local/corpora-editor',
+  id: '@local/dsh-library',
   factory(require) {
     const React = require('react');
     const h = React.createElement;
 
-    const NS = 'corpora-editor';
-    const PANEL_ID = 'corpora';
+    const NS = 'dsh-library';
+    const PANEL_ID = 'library';
 
     const CSS = [
       // ---- View shell ----
@@ -621,7 +621,7 @@ window.__ModuleLoader__.load({
     }
 
     // ---- Persistent "last working directory" (survives view re-entry) ----
-    const CWD_STORAGE_KEY = 'corpora-editor.lastCwd';
+    const CWD_STORAGE_KEY = 'dsh-library.lastCwd';
 
     function readLastCwd() {
       try {
@@ -635,7 +635,7 @@ window.__ModuleLoader__.load({
       } catch { /* storage unavailable or full — persistence is best-effort */ }
     }
 
-    // ---- File explorer (right bar of the Corpora panel) ----
+    // ---- File explorer (right bar of the Library panel) ----
     function FileTree(props) {
       const { sessionId, t, selectedPath, onSelect } = props;
       const [cwd, setCwd] = React.useState(null);
@@ -646,11 +646,11 @@ window.__ModuleLoader__.load({
       // successful `ls`; used to fall back to home if that path no longer exists.
       const restoredRef = React.useRef(false);
       const [folded, setFolded] = React.useState(() => {
-        try { return window.localStorage.getItem('corpora-editor.fileTreeFolded') === '1'; } catch { return false; }
+        try { return window.localStorage.getItem('dsh-library.fileTreeFolded') === '1'; } catch { return false; }
       });
       const toggleFold = () => setFolded((prev) => {
         const next = !prev;
-        try { window.localStorage.setItem('corpora-editor.fileTreeFolded', next ? '1' : '0'); } catch { /* noop */ }
+        try { window.localStorage.setItem('dsh-library.fileTreeFolded', next ? '1' : '0'); } catch { /* noop */ }
         return next;
       });
 
@@ -676,7 +676,7 @@ window.__ModuleLoader__.load({
         };
       }, [sessionId]);
 
-      // Persist the current directory so the next time the Corpora view opens it
+      // Persist the current directory so the next time the Library view opens it
       // resumes here instead of the session home.
       React.useEffect(() => {
         if (cwd != null) writeLastCwd(cwd);
@@ -884,11 +884,12 @@ window.__ModuleLoader__.load({
     }
 
     // ---- Sidebar panel icon ----
-    function CorporaPanelIcon({ size }) {
+    function LibraryPanelIcon({ size }) {
       return h('svg', { width: size, height: size, viewBox: '0 0 36 36', 'aria-hidden': true },
-        h('path', { d: 'M9 5 h11 l7 7 v19 a2 2 0 0 1 -2 2 H9 a2 2 0 0 1 -2 -2 V7 a2 2 0 0 1 2 -2 z', fill: 'none', stroke: 'currentColor', strokeWidth: 2.4, strokeLinejoin: 'round' }),
-        h('path', { d: 'M20 5 v7 h7', fill: 'none', stroke: 'currentColor', strokeWidth: 2.4, strokeLinejoin: 'round' }),
-        h('path', { d: 'M11.5 19 h9 M11.5 23 h6', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' }),
+        h('path', { d: 'M8 9 h6 v19 h-6 z', fill: 'none', stroke: 'currentColor', strokeWidth: 2.4, strokeLinejoin: 'round' }),
+        h('path', { d: 'M15.5 12 h6 v16 h-6 z', fill: 'none', stroke: 'currentColor', strokeWidth: 2.4, strokeLinejoin: 'round' }),
+        h('path', { d: 'M23 8 h6 v20 h-6 z', fill: 'none', stroke: 'currentColor', strokeWidth: 2.4, strokeLinejoin: 'round' }),
+        h('path', { d: 'M6.5 30 h23', stroke: 'currentColor', strokeWidth: 2.4, strokeLinecap: 'round' }),
       );
     }
 
@@ -1009,8 +1010,8 @@ window.__ModuleLoader__.load({
 
     }
 
-    // ---- The Corpora editor panel ----
-    function CorporaPage(props) {
+    // ---- The Library editor panel ----
+    function LibraryPage(props) {
       const { t, useSessions } = props;
       const mountedSession = useCurrentSession();
       const fallbackSession = typeof useSessions === 'function'
@@ -1108,7 +1109,7 @@ window.__ModuleLoader__.load({
           h('article', { className: 'ce-doc' }, previewNodes));
       }
 
-      return h('div', { className: 'ce-view', 'data-corpora-editor': '' },
+      return h('div', { className: 'ce-view', 'data-dsh-library': '' },
         h('style', null, CSS),
         h('div', { className: 'ce-header' },
           h('div', { className: 'ce-title' }, selectedName == null ? t('view.title') : selectedName),
@@ -1125,7 +1126,7 @@ window.__ModuleLoader__.load({
     }
 
     // Error boundary: a render/effect error must not blank the whole view.
-    class CorporaBoundary extends React.Component {
+    class LibraryBoundary extends React.Component {
       constructor(props) {
         super(props);
         this.state = { error: null };
@@ -1138,11 +1139,11 @@ window.__ModuleLoader__.load({
           const message = this.state.error && this.state.error.message
             ? this.state.error.message
             : String(this.state.error);
-          return h('div', { className: 'ce-view', 'data-corpora-editor': '' },
+          return h('div', { className: 'ce-view', 'data-dsh-library': '' },
             h('style', null, CSS),
-            h('div', { className: 'ce-status ce-status-error' }, 'Corpora Editor error: ' + message));
+            h('div', { className: 'ce-status ce-status-error' }, 'dsh-library error: ' + message));
         }
-        return h(CorporaPage, this.props);
+        return h(LibraryPage, this.props);
       }
     }
 
@@ -1155,8 +1156,8 @@ window.__ModuleLoader__.load({
 
         ctx.effect(() => ctx.locale.register(NS, {
           en: {
-            'view.label': 'Corpora',
-            'view.title': 'Corpora',
+            'view.label': 'Library',
+            'view.title': 'Library',
             'view.empty': 'Select a file in the tree on the right.',
             'view.loading': 'Loading…',
             'view.error': 'Could not read this file.',
@@ -1177,8 +1178,8 @@ window.__ModuleLoader__.load({
             'save.saving': 'Saving…',
           },
           es: {
-            'view.label': 'Corpora',
-            'view.title': 'Corpora',
+            'view.label': 'Library',
+            'view.title': 'Library',
             'view.empty': 'Selecciona un archivo en el árbol de la derecha.',
             'view.loading': 'Cargando…',
             'view.error': 'No se pudo leer este archivo.',
@@ -1199,8 +1200,8 @@ window.__ModuleLoader__.load({
             'save.saving': 'Guardando…',
           },
           zh: {
-            'view.label': 'Corpora',
-            'view.title': 'Corpora',
+            'view.label': 'Library',
+            'view.title': 'Library',
             'view.empty': '在右侧的文件树中选择一个文件。',
             'view.loading': '加载中…',
             'view.error': '无法读取此文件。',
@@ -1221,8 +1222,8 @@ window.__ModuleLoader__.load({
             'save.saving': '保存中…',
           },
           ja: {
-            'view.label': 'Corpora',
-            'view.title': 'Corpora',
+            'view.label': 'Library',
+            'view.title': 'Library',
             'view.empty': '右側のファイルツリーでファイルを選択してください。',
             'view.loading': '読み込み中…',
             'view.error': 'このファイルを読み込めませんでした。',
@@ -1243,8 +1244,8 @@ window.__ModuleLoader__.load({
             'save.saving': '保存中…',
           },
           fr: {
-            'view.label': 'Corpora',
-            'view.title': 'Corpora',
+            'view.label': 'Library',
+            'view.title': 'Library',
             'view.empty': "Sélectionnez un fichier dans l'arborescence à droite.",
             'view.loading': 'Chargement…',
             'view.error': 'Impossible de lire ce fichier.',
@@ -1265,8 +1266,8 @@ window.__ModuleLoader__.load({
             'save.saving': 'Enregistrement…',
           },
           de: {
-            'view.label': 'Corpora',
-            'view.title': 'Corpora',
+            'view.label': 'Library',
+            'view.title': 'Library',
             'view.empty': 'Wählen Sie rechts im Dateibaum eine Datei aus.',
             'view.loading': 'Wird geladen…',
             'view.error': 'Diese Datei konnte nicht gelesen werden.',
@@ -1287,8 +1288,8 @@ window.__ModuleLoader__.load({
             'save.saving': 'Wird gespeichert…',
           },
           ru: {
-            'view.label': 'Corpora',
-            'view.title': 'Corpora',
+            'view.label': 'Library',
+            'view.title': 'Library',
             'view.empty': 'Выберите файл в дереве справа.',
             'view.loading': 'Загрузка…',
             'view.error': 'Не удалось прочитать этот файл.',
@@ -1309,8 +1310,8 @@ window.__ModuleLoader__.load({
             'save.saving': 'Сохранение…',
           },
           pt: {
-            'view.label': 'Corpora',
-            'view.title': 'Corpora',
+            'view.label': 'Library',
+            'view.title': 'Library',
             'view.empty': 'Selecione um arquivo na árvore à direita.',
             'view.loading': 'Carregando…',
             'view.error': 'Não foi possível ler este arquivo.',
@@ -1330,15 +1331,15 @@ window.__ModuleLoader__.load({
             'save.label': 'Salvar',
             'save.saving': 'Salvando…',
           },
-        }), 'corpora-editor: dictionaries');
+        }), 'dsh-library: dictionaries');
 
         ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
           name: 'sidebar.panellist', id: PANEL_ID, order: 5, label: () => t('view.label'), locale: NS,
-        }, CorporaPanelIcon));
+        }, LibraryPanelIcon));
 
         ctx.slots.inject('main', () => ctx.slots.register({
           name: 'main', key: PANEL_ID, locale: NS,
-        }, CorporaBoundary));
+        }, LibraryBoundary));
       },
     };
   },
