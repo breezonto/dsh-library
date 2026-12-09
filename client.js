@@ -91,6 +91,17 @@ window.__ModuleLoader__.load({
       '.ce-pdf{flex:1;min-height:0;width:100%;border:none;display:block;background:#fff;}',
       '.ce-image-view{flex:1;min-height:0;box-sizing:border-box;overflow:auto;padding:16px;background:var(--dsw-alias-bg-layer-1);}',
       '.ce-image{max-width:100%;height:auto;display:block;margin:0 auto;border-radius:var(--dsw-radius-sm);}',
+      // ---- Infinite canvas (image edit mode) ----
+      '.ce-canvas{position:relative;flex:1;min-height:0;overflow:hidden;background:var(--dsw-alias-bg-layer-1);touch-action:none;cursor:grab;user-select:none;}',
+      '.ce-canvas:active{cursor:grabbing;}',
+      '.ce-canvas-world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;}',
+      '.ce-canvas-img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;max-height:none;cursor:move;box-shadow:0 0 0 1px var(--dsw-alias-border-l1),0 6px 20px rgba(0,0,0,0.25);user-select:none;-webkit-user-drag:none;}',
+      '.ce-canvas-hint{position:absolute;left:12px;bottom:12px;padding:3px 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-sm);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-tertiary);font-size:11px;line-height:16px;pointer-events:none;}',
+      '.ce-canvas-toolbar{position:absolute;right:12px;bottom:12px;display:flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-1);box-shadow:var(--dsw-elevation-prominent);}',
+      '.ce-canvas-btn{width:26px;height:26px;padding:0;border:none;border-radius:var(--dsw-radius-sm);background:transparent;color:var(--dsw-alias-label-primary);font-size:15px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;}',
+      '.ce-canvas-btn:hover{background:var(--dsw-alias-interactive-bg-hover);}',
+      '.ce-canvas-pct{min-width:46px;height:26px;padding:0 8px;border:none;border-radius:var(--dsw-radius-sm);background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;line-height:1;cursor:pointer;}',
+      '.ce-canvas-pct:hover{background:var(--dsw-alias-interactive-bg-hover);}',
       // ---- Editor + file-tree layout ----
       '.ce-main{display:flex;flex:1;min-height:0;}',
       '.ce-content{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0;}',
@@ -881,6 +892,123 @@ window.__ModuleLoader__.load({
       );
     }
 
+    // ---- Infinite canvas (PureRef-style) for image "edit" mode ----
+    // A pan/zoom surface: drag empty space to pan, drag the image to move it,
+    // and scroll to zoom around the cursor. The dotted grid rides the same
+    // transform, so the board reads as unbounded.
+    const CANVAS_MIN_SCALE = 0.05;
+    const CANVAS_MAX_SCALE = 32;
+    const CANVAS_GRID = 24;
+
+    function clampScale(s) {
+      return Math.min(CANVAS_MAX_SCALE, Math.max(CANVAS_MIN_SCALE, s));
+    }
+
+    function ImageCanvas(props) {
+      const { src, alt, t } = props;
+      const viewportRef = React.useRef(null);
+      const imageRef = React.useRef(null);
+      const dragRef = React.useRef(null);
+      const [view, setView] = React.useState({ scale: 1, ox: 0, oy: 0, ix: 0, iy: 0 });
+      const viewRef = React.useRef(view);
+      const commit = (next) => { viewRef.current = next; setView(next); };
+
+      const fitToView = () => {
+        const vp = viewportRef.current;
+        const img = imageRef.current;
+        if (vp == null || img == null) return;
+        const iw = (img.naturalWidth || img.width) || 1;
+        const ih = (img.naturalHeight || img.height) || 1;
+        const vw = vp.clientWidth;
+        const vh = vp.clientHeight;
+        if (vw === 0 || vh === 0) return;
+        const margin = 48;
+        const scale = clampScale(Math.min((vw - margin * 2) / iw, (vh - margin * 2) / ih));
+        commit({ scale, ox: (vw - iw * scale) / 2, oy: (vh - ih * scale) / 2, ix: 0, iy: 0 });
+      };
+
+      // Non-passive native wheel so preventDefault stops page scroll/zoom.
+      React.useEffect(() => {
+        const vp = viewportRef.current;
+        if (vp == null) return undefined;
+        const onWheel = (event) => {
+          event.preventDefault();
+          const rect = vp.getBoundingClientRect();
+          const cx = event.clientX - rect.left;
+          const cy = event.clientY - rect.top;
+          const v = viewRef.current;
+          let delta = event.deltaY;
+          if (event.deltaMode === 1) delta *= 33.33;
+          else if (event.deltaMode === 2) delta *= 300;
+          const scale = clampScale(v.scale * Math.exp(-delta * 0.002));
+          const wx = (cx - v.ox) / v.scale;
+          const wy = (cy - v.oy) / v.scale;
+          commit({ ...v, scale, ox: cx - wx * scale, oy: cy - wy * scale });
+        };
+        vp.addEventListener('wheel', onWheel, { passive: false });
+        return () => vp.removeEventListener('wheel', onWheel);
+      }, []);
+
+      const onPointerDown = (event) => {
+        if (event.button !== 0) return;
+        if (event.target != null && typeof event.target.closest === 'function'
+          && event.target.closest('.ce-canvas-toolbar') != null) return;
+        const mode = event.target === imageRef.current ? 'image' : 'pan';
+        dragRef.current = { mode, sx: event.clientX, sy: event.clientY, view: { ...viewRef.current } };
+        if (typeof viewportRef.current.setPointerCapture === 'function') {
+          viewportRef.current.setPointerCapture(event.pointerId);
+        }
+      };
+      const onPointerMove = (event) => {
+        const drag = dragRef.current;
+        if (drag == null) return;
+        const dx = event.clientX - drag.sx;
+        const dy = event.clientY - drag.sy;
+        if (drag.mode === 'image') {
+          commit({ ...drag.view, ix: drag.view.ix + dx / drag.view.scale, iy: drag.view.iy + dy / drag.view.scale });
+        } else {
+          commit({ ...drag.view, ox: drag.view.ox + dx, oy: drag.view.oy + dy });
+        }
+      };
+      const endDrag = () => { dragRef.current = null; };
+
+      const zoomBy = (factor) => {
+        const vp = viewportRef.current;
+        if (vp == null) return;
+        const v = viewRef.current;
+        const cx = vp.clientWidth / 2;
+        const cy = vp.clientHeight / 2;
+        const scale = clampScale(v.scale * factor);
+        const wx = (cx - v.ox) / v.scale;
+        const wy = (cy - v.oy) / v.scale;
+        commit({ ...v, scale, ox: cx - wx * scale, oy: cy - wy * scale });
+      };
+
+      const grid = CANVAS_GRID * view.scale;
+
+      return h('div', {
+        className: 'ce-canvas',
+        ref: viewportRef,
+        onPointerDown,
+        onPointerMove,
+        onPointerUp: endDrag,
+        onPointerLeave: endDrag,
+        style: {
+          backgroundImage: 'radial-gradient(circle, var(--dsw-alias-border-l2) 1px, transparent 1px)',
+          backgroundSize: grid + 'px ' + grid + 'px',
+          backgroundPosition: view.ox + 'px ' + view.oy + 'px',
+        },
+      },
+        h('div', { className: 'ce-canvas-world', style: { transform: 'translate(' + view.ox + 'px,' + view.oy + 'px) scale(' + view.scale + ')' } },
+          h('img', { ref: imageRef, className: 'ce-canvas-img', src, alt, draggable: false, onLoad: fitToView, style: { transform: 'translate(' + view.ix + 'px,' + view.iy + 'px)' } })),
+        h('div', { className: 'ce-canvas-hint' }, t('canvas.hint')),
+        h('div', { className: 'ce-canvas-toolbar' },
+          h('button', { type: 'button', className: 'ce-canvas-btn', title: t('canvas.zoomOut'), 'aria-label': t('canvas.zoomOut'), onClick: () => zoomBy(1 / 1.25) }, '−'),
+          h('button', { type: 'button', className: 'ce-canvas-pct', title: t('canvas.fit'), 'aria-label': t('canvas.fit'), onClick: fitToView }, Math.round(view.scale * 100) + '%'),
+          h('button', { type: 'button', className: 'ce-canvas-btn', title: t('canvas.zoomIn'), 'aria-label': t('canvas.zoomIn'), onClick: () => zoomBy(1.25) }, '+')));
+
+    }
+
     // ---- The Corpora editor panel ----
     function CorporaPage(props) {
       const { t, useSessions } = props;
@@ -905,6 +1033,7 @@ window.__ModuleLoader__.load({
       const binaryKind = isBinary ? detectedType.kind : null;
       const binaryMime = binaryMimeFor(detectedType, selectedName);
       const objectUrl = useObjectUrl(fileText.data, binaryMime);
+      const isPdf = binaryKind === 'pdf';
 
       React.useEffect(() => {
         fileKeyRef.current = fileText.status === 'ready' ? fileText.absolutePath : null;
@@ -912,11 +1041,11 @@ window.__ModuleLoader__.load({
           const type = detectFileType(selectedName);
           setTypeId(type.id);
           if (type.binary === true) {
-            // Binary files (PDF, images) are preview-only: no editable draft
-            // and the mode is forced back to Preview.
+            // Binary files: no text draft. PDF stays preview-only; images are
+            // editable on the infinite canvas, so leave their mode alone.
             setDraft(null);
             setSavedText(null);
-            setMode('preview');
+            if (type.kind === 'pdf') setMode('preview');
           } else {
             setDraft(fileText.text);
             setSavedText(fileText.text);
@@ -955,8 +1084,10 @@ window.__ModuleLoader__.load({
         if (objectUrl == null) {
           body = h('div', { className: 'ce-status' }, t('view.loading'));
         } else if (binaryKind === 'image') {
-          body = h('div', { className: 'ce-image-view' },
-            h('img', { className: 'ce-image', src: objectUrl, alt: selectedName, title: selectedName }));
+          body = mode === 'edit'
+            ? h(ImageCanvas, { key: objectUrl, src: objectUrl, alt: selectedName, t })
+            : h('div', { className: 'ce-image-view' },
+                h('img', { className: 'ce-image', src: objectUrl, alt: selectedName, title: selectedName }));
         } else {
           body = h('div', { className: 'ce-pdf-view' },
             h('iframe', { className: 'ce-pdf', src: objectUrl, title: selectedName, 'aria-label': selectedName }));
@@ -983,7 +1114,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'ce-title' }, selectedName == null ? t('view.title') : selectedName),
           h('div', { className: 'ce-controls' },
             h('div', { className: 'ce-mode-toggle', role: 'tablist' },
-              h('button', { type: 'button', role: 'tab', disabled: isBinary, title: isBinary ? t('mode.editDisabled') : undefined, 'aria-selected': mode === 'edit', className: 'ce-mode-btn' + (mode === 'edit' ? ' ce-mode-active' : ''), onClick: () => { setMode('edit'); } }, t('mode.edit')),
+              h('button', { type: 'button', role: 'tab', disabled: isPdf, title: isPdf ? t('mode.editDisabled') : undefined, 'aria-selected': mode === 'edit', className: 'ce-mode-btn' + (mode === 'edit' ? ' ce-mode-active' : ''), onClick: () => { setMode('edit'); } }, t('mode.edit')),
               h('button', { type: 'button', role: 'tab', 'aria-selected': mode === 'preview', className: 'ce-mode-btn' + (mode === 'preview' ? ' ce-mode-active' : ''), onClick: () => { setMode('preview'); } }, t('mode.preview'))),
             h('span', { className: 'ce-type-label', title: fileType.label }, fileType.label),
             h('button', { type: 'button', className: 'ce-save', disabled: isBinary || !dirty || saving, onClick: onSave }, saving ? t('save.saving') : t('save.label')))),
@@ -1034,6 +1165,10 @@ window.__ModuleLoader__.load({
             'view.truncated': 'Some entries are hidden.',
             'tree.collapse': 'Hide file tree',
             'tree.expand': 'Show file tree',
+            'canvas.hint': 'Drag to pan · Scroll to zoom',
+            'canvas.zoomIn': 'Zoom in',
+            'canvas.zoomOut': 'Zoom out',
+            'canvas.fit': 'Fit to view',
             'mode.edit': 'Edit',
             'mode.preview': 'Preview',
             'mode.editDisabled': 'This file is preview-only.',
@@ -1052,6 +1187,10 @@ window.__ModuleLoader__.load({
             'view.truncated': 'Algunas entradas están ocultas.',
             'tree.collapse': 'Ocultar árbol de archivos',
             'tree.expand': 'Mostrar árbol de archivos',
+            'canvas.hint': 'Arrastra para moverte · Rueda para acercar',
+            'canvas.zoomIn': 'Acercar',
+            'canvas.zoomOut': 'Alejar',
+            'canvas.fit': 'Ajustar a la vista',
             'mode.edit': 'Editar',
             'mode.preview': 'Vista previa',
             'mode.editDisabled': 'Este archivo es de solo vista previa.',
@@ -1070,6 +1209,10 @@ window.__ModuleLoader__.load({
             'view.truncated': '部分条目已隐藏。',
             'tree.collapse': '隐藏文件树',
             'tree.expand': '显示文件树',
+            'canvas.hint': '拖拽平移 · 滚轮缩放',
+            'canvas.zoomIn': '放大',
+            'canvas.zoomOut': '缩小',
+            'canvas.fit': '适应视图',
             'mode.edit': '编辑',
             'mode.preview': '预览',
             'mode.editDisabled': '此文件仅支持预览。',
@@ -1088,6 +1231,10 @@ window.__ModuleLoader__.load({
             'view.truncated': '一部のエントリは非表示です。',
             'tree.collapse': 'ファイルツリーを隠す',
             'tree.expand': 'ファイルツリーを表示',
+            'canvas.hint': 'ドラッグで移動・スクロールでズーム',
+            'canvas.zoomIn': '拡大',
+            'canvas.zoomOut': '縮小',
+            'canvas.fit': '表示に合わせる',
             'mode.edit': '編集',
             'mode.preview': 'プレビュー',
             'mode.editDisabled': 'このファイルはプレビューのみです。',
@@ -1106,6 +1253,10 @@ window.__ModuleLoader__.load({
             'view.truncated': 'Certaines entrées sont masquées.',
             'tree.collapse': "Masquer l'arborescence",
             'tree.expand': "Afficher l'arborescence",
+            'canvas.hint': 'Glisser pour déplacer · Molette pour zoomer',
+            'canvas.zoomIn': 'Zoom avant',
+            'canvas.zoomOut': 'Zoom arrière',
+            'canvas.fit': 'Ajuster à la vue',
             'mode.edit': 'Modifier',
             'mode.preview': 'Aperçu',
             'mode.editDisabled': 'Ce fichier est en lecture seule.',
@@ -1124,6 +1275,10 @@ window.__ModuleLoader__.load({
             'view.truncated': 'Einige Einträge sind ausgeblendet.',
             'tree.collapse': 'Dateibaum ausblenden',
             'tree.expand': 'Dateibaum einblenden',
+            'canvas.hint': 'Ziehen zum Bewegen · Scrollen zum Zoomen',
+            'canvas.zoomIn': 'Vergrößern',
+            'canvas.zoomOut': 'Verkleinern',
+            'canvas.fit': 'An Ansicht anpassen',
             'mode.edit': 'Bearbeiten',
             'mode.preview': 'Vorschau',
             'mode.editDisabled': 'Diese Datei ist nur zur Vorschau verfügbar.',
@@ -1142,6 +1297,10 @@ window.__ModuleLoader__.load({
             'view.truncated': 'Некоторые записи скрыты.',
             'tree.collapse': 'Скрыть дерево файлов',
             'tree.expand': 'Показать дерево файлов',
+            'canvas.hint': 'Перетащите для перемещения · Колесо для масштаба',
+            'canvas.zoomIn': 'Увеличить',
+            'canvas.zoomOut': 'Уменьшить',
+            'canvas.fit': 'По размеру окна',
             'mode.edit': 'Правка',
             'mode.preview': 'Предпросмотр',
             'mode.editDisabled': 'Этот файл доступен только для просмотра.',
@@ -1160,6 +1319,10 @@ window.__ModuleLoader__.load({
             'view.truncated': 'Algumas entradas estão ocultas.',
             'tree.collapse': 'Ocultar árvore de arquivos',
             'tree.expand': 'Mostrar árvore de arquivos',
+            'canvas.hint': 'Arraste para mover · Role para ampliar',
+            'canvas.zoomIn': 'Ampliar',
+            'canvas.zoomOut': 'Reduzir',
+            'canvas.fit': 'Ajustar à vista',
             'mode.edit': 'Editar',
             'mode.preview': 'Pré-visualizar',
             'mode.editDisabled': 'Este arquivo é somente visualização.',
