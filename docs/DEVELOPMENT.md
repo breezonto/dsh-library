@@ -2,9 +2,12 @@
 
 ## Requirements
 
-- DeepSeek Harness `^0.2.3-alpha.2`.
-- A running DSH profile with the Web GUI (the plugin is a browser bundle).
-- No build step: the bundle is plain JavaScript files.
+- DeepSeek Harness `^0.4.1-alpha.1` (read `Runtime.getVersion` before changing
+  `engines.dsh`).
+- A running DSH profile with the Web GUI, the `storage` backend, and the
+  `webServer` service.
+- No build step: the bundle is plain JavaScript. PDF.js is vendored under
+  `vendor/pdfjs/`; it is not installed from npm.
 
 ## Install (local bundle)
 
@@ -12,103 +15,165 @@
 2. In DSH: **Settings → Plugins → Add plugin**, choose this directory.
 3. Or via the plugin manager: `install_bundle` with the directory as `target`.
 
+## Host tests
+
+```sh
+npm test
+```
+
+`test/library.test.mjs` uses `node:test` and temporary directories. It covers
+path containment and symlink refusal, directory listing, PDF scanning (including
+depth/caps), read/write limits and atomic writes, settings persistence, and the
+HTTP route including vendor asset serving. No dependencies are needed.
+
+Also syntax-check after editing:
+
+```sh
+node --check index.js
+node --check host/*.js
+node --check client.js
+node --check test/library.test.mjs
+```
+
 ## Debug loop (fast iteration)
 
-The bundle is a local linked install, so file changes reload without a full
-restart:
-
-1. Edit `client.js` (or `package.json`, locale files, patch).
-2. Re-compose the plugin: `plugin_manager` `set_plugin`,
+1. Edit `client.js` (UI) or `index.js` / `host/*.js` (Host).
+2. Run `npm test` and the syntax checks.
+3. Re-compose the plugin: `plugin_manager` `set_plugin`,
    `target: 'include:dsh-library'`, `enabled: true`.
-   (`application: applied` is the authoritative signal.)
-3. Verify registration live: `cordis_inspect` → `Slots.listSubTree`,
+   - `application: applied` means the new code is live.
+   - `application: restart-required` (often `restartReason: 'package-moved'`)
+     means the running process still uses the old Host code. Restart DSH and
+     re-check.
+4. Verify registration live: `cordis_inspect` → `Slots.listSubTree`
    `{ root: 'sidebar.panellist' }` (expect an `active` occupant with
    `id: 'library'`, `order: 5`) and `{ root: 'main' }` (expect an `active`
    `library` key).
-
-If the browser page has not picked up the change, hard-refresh it (client HMR
-only rebuilds while the dev watcher runs).
+5. The Host API is same-origin and authenticated by DSH. From the browser page
+   (or an authenticated cookie session), check:
+   - `GET /api/library/settings`
+   - `PUT /api/library/settings` with `{ "directories": ["/abs/path"] }`
+   - `GET /api/library/list?path=/abs/path`
+   - `GET /api/library/books?path=/abs/path`
+   - `GET /api/library/file?path=/abs/path/file.pdf`
+   - `GET /api/library/vendor/pdfjs/pdf.min.mjs`
+   Plain `curl` without the page's cookie receives 401 from DSH's `/api`
+   authentication fence; that is expected.
 
 ## Manual test checklist
 
-1. Click **Library** in the left sidebar.
-2. In the right bar, use `↑`/`⌂` and folder rows to navigate; pick a text file.
-3. Navigate into a subfolder, leave the Library view (open another panel), then
-   return — the tree resumes in that subfolder, not the home directory.
-4. Toggle **Edit**, change text, toggle **Preview** — the preview reflects edits.
-5. The **file-type label** shows the auto-detected renderer.
-6. Click **Save** — a brief terminal appears, then disappears; re-read the file
-   to confirm the change persisted.
-7. Pick a `.pdf` file: the PDF renders in the browser's viewer, the file-type
-   label reads **PDF**, and the **Edit** and **Save** buttons are disabled.
-8. Pick a raster image (`.png`, `.jpg`, …): the image renders inline, the
-   file-type label reads **Image**, and the **Edit** and **Save** buttons are
-   disabled.
-9. Error paths: an unwritable file should show a save error, not a silent no-op.
+1. Click **Library** in the left sidebar. With no mounts, the empty state
+   offers **Add directory**.
+2. Open **Directories**, add a real directory (typed path or **Browse…**), then
+   **Done**. The location list shows it and the current folder lists its
+   children.
+3. Navigate with folder rows, **Up**, and the refresh button. Hidden files,
+   `node_modules`/`.git`-style directories, and symlinks are absent.
+4. Pick a text file, edit it, toggle Preview, and Save. Re-open it (or read it
+   from disk) to confirm the write. No terminal appears.
+5. Pick a `.pdf`: the browser viewer renders it; Edit and Save are disabled.
+6. Pick an image: the pan/zoom image view renders; Edit and Save are disabled.
+7. Switch to **Books**. The current directory's PDFs appear as cards. With
+   **Include subfolders** on, nested PDFs are included; the search field filters
+   by title/path. Covers load lazily from page one; a corrupt/encrypted PDF
+   keeps the PDF placeholder.
+8. Click a book card: the view switches to Files with that PDF selected.
+9. Remove the mount containing the current file: the selection clears and the
+   location list/empty state recover.
+10. Error paths: an unreadable file, a removed mount, a write to a read-only
+    location, and a huge PDF should show a visible error, not a silent no-op.
 
-## Adding a file type (JSON / XML / CSV)
+## Adding a file type
 
-1. In `client.js`, add an entry to `FILE_TYPES` **before** the catch-all
-   `text` entry:
+### Text (YAML, TSV, …)
 
-   ```js
-   {
-     id: 'json',
-     label: 'JSON',
-     match: (name) => /\.(json|jsonc)$/i.test(name),
-     render: (text) => {
-       let parsed;
-       try { parsed = JSON.parse(text); }
-       catch { return h('div', { className: 'ce-status ce-status-error' }, 'Invalid JSON'); }
-       return h('pre', { className: 'ce-plain' }, JSON.stringify(parsed, null, 2));
-     },
-   },
-   ```
+In `client.js`, add an entry to `FILE_TYPES` **before** the catch-all `text`
+entry:
 
-2. That's it — detection is automatic (shown as the file-type label), and
-   save/edit work unchanged.
+```js
+{
+  id: 'json',
+  label: 'JSON',
+  match: (name) => /\.(json|jsonc)$/i.test(name),
+  render: (text) => {
+    let parsed;
+    try { parsed = JSON.parse(text); }
+    catch { return h('div', { className: 'ce-status ce-status-error' }, 'Invalid JSON'); }
+    return h('pre', { className: 'ce-plain' }, JSON.stringify(parsed, null, 2));
+  },
+}
+```
+
+No Host change is needed: the file route serves bytes for any file below a
+mount.
 
 ### Renderer contract
 
-- `match(name)` → boolean, used for auto-detection.
+- `match(name)` → boolean, used for detection.
 - Text type: `render(text)` → React element(s), called only in Preview mode and
-  wrapped in a try/catch by the view (a throwing renderer degrades to an error
-  message, not a crashed slot).
+  wrapped in a try/catch by the view.
 - Binary type: `binary: true` + `kind` and **no** `render`. The view renders it
-  from the raw bytes (`fileText.data`) and disables Edit/Save. The PDF (`kind:
-  'pdf'` → `<iframe>`) and image (`kind: 'image'` → `<img>`) entries are the
-  reference implementations (a `Blob` → `URL.createObjectURL`).
-- Renderers must use `React.createElement` (no JSX) and the theme tokens
+  from `fileText.data` and disables Edit/Save. PDF (`kind: 'pdf'` → `<iframe>`)
+  and image (`kind: 'image'` → `ZoomImage`) are the reference implementations.
+- Renderers use `React.createElement` (no JSX) and theme tokens
   (`var(--dsw-alias-*)`).
 
-### Adding a binary file type (PDF / images)
+### New binary kind
 
-Binary previews need the raw bytes, not decoded text:
+1. Add the `FILE_TYPES` entry with `binary: true` and a `kind`.
+2. Extend `binaryMimeFor(type, name)` with the MIME.
+3. Add a body branch in `LibraryPage` (or `ZoomImage`) that uses
+   `useObjectUrl(fileText.data, mime)`.
+4. If the Host should refuse writes to this kind, add its extension to
+   `BINARY_WRITE_EXTENSIONS` in `host/files.js` and cover it in the tests.
 
-1. Add a `FILE_TYPES` entry with `binary: true` and a `kind` (and no `render`).
-2. Extend `binaryMimeFor(type, name)` in `client.js` to return that kind's MIME
-   type.
-3. If the kind isn't `pdf` or `image`, add a body branch in `LibraryPage`
-   (mirror the PDF/image branch) that renders from `fileText.data` via
-   `useObjectUrl(data, mime)`.
-4. Edit/Save are disabled automatically: the `binary` flag forces Preview mode
-   and disables the Edit and Save buttons.
+## Extending the Host
+
+- Directory scanning, file reads, and writes live in `host/files.js`. Keep the
+  mount-containment check (`resolveMountPath`) on every new operation.
+- Add a route in `host/routes.js` and a test in `test/library.test.mjs`.
+  Expected failures should be `LibraryError(status, message)` so the route
+  emits `{ error }` with the right status.
+- Settings fields belong in `host/settings.js`; validate them on write and
+  sanitize on read.
+- Do not read/write arbitrary absolute paths outside the mounted directories.
+- Do not follow symlinks in listings/scans or traversals.
+
+## PDF cover engine
+
+- Assets live in `vendor/pdfjs/` (generic build `6.3.289`): `pdf.min.mjs`,
+  `pdf.worker.min.mjs`, `cmaps/`, `standard_fonts/`, `wasm/`, `LICENSE`.
+- The Host serves `vendor/pdfjs/*` through `/api/library/vendor/pdfjs/*` with
+  `host/vendor.js`'s segment validation.
+- The Client's `loadPdfjs()` imports `pdf.min.mjs` lazily and sets
+  `GlobalWorkerOptions.workerSrc`. `renderBookCover` calls `getDocument` with
+  cMap/standardFont/wasm URLs, renders page 1 to a canvas, and returns a JPEG
+  data URL.
+- Covers are limited to 2 concurrent renders and cached in memory by
+  path/size/mtime. Cards observe visibility with `IntersectionObserver`.
+- If you update PDF.js, copy the matching assets and keep the version noted in
+  `vendor/pdfjs/README.md`.
 
 ## Coding rules
 
 - The client half is a single `window.__ModuleLoader__.load` factory; keep
-  everything inside it. Only `require('react')` is allowed.
-- Register resources inside `apply` via `ctx.effect(...)` and return disposers.
-- Keep per-file/per-session state in React hooks (`useState`/`useRef`); the
-  module-level `remote` and `sidebarRight` are set once in `apply`.
-- Visible text goes through `t(...)` (locale namespace `dsh-library`); add
-  the key to all 8 locale dicts in `apply` and to `locale/*.json` for metadata.
-- No `dangerouslySetInnerHTML`; build all markup with `React.createElement`
-  (already enforced by the module-loader environment).
+  everything inside it. Only `require('react')` is allowed; no Harness package
+  imports.
+- Register resources inside `apply` via `ctx.effect(...)` / `ctx.slots.inject`.
+- Keep per-panel state in React hooks. Use `apiJson` / `fetchBytes` for Host
+  access; do not call `remote.workspaceFiles` or `remote.terminal`.
+- Visible text goes through `t(...)` (locale namespace `dsh-library`); add new
+  keys to all 8 dictionaries in `apply` and translate the metadata in
+  `locale/*.json`.
+- No `dangerouslySetInnerHTML`; build markup with `React.createElement`.
+- Host code should stay dependency-free (Node built-ins only) and pass
+  `npm test`.
 
 ## Useful verification facts
 
-- `cordis_inspect` (Host) `Runtime.getVersion` → the running DSH version.
+- `cordis_inspect` (Host) `Runtime.getVersion` → running DSH version.
 - `cordis_inspect` (Client) `Slots.listSubTree` → live slot occupants.
 - `cordis_inspect` (Client) `Service.listService` → available client services.
 - `cordis_inspect` (Client) `Theme.listTokens` → theme token names.
+- DSH's `/api` routes require the page's authenticated cookie; unauthenticated
+  `curl` returns 401 even when the route is registered.

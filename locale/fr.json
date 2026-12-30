@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "dsh-library",
-    "description": "Modifiez et prévisualisez des fichiers texte (Markdown, JSON, CSV, XML, texte brut) et prévisualisez des PDF et des images dans une vue de conversation, avec modes Modifier/Aperçu et enregistrement sur disque."
+    "title": "Library",
+    "description": "Gérez des dossiers de bibliothèque montés : parcourez et modifiez des fichiers texte, prévisualisez des PDF et des images, et affichez les livres PDF dans une galerie de couvertures."
   }
 }

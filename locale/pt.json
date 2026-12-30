@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "dsh-library",
-    "description": "Edite e visualize arquivos de texto (Markdown, JSON, CSV, XML, texto simples) e visualize PDFs e imagens em uma visão de conversa, com modos Editar/Visualizar e salvamento em disco."
+    "title": "Library",
+    "description": "Gerencie diretórios de biblioteca montados: navegue e edite arquivos de texto, visualize PDFs e imagens e veja livros PDF em uma galeria de capas."
   }
 }

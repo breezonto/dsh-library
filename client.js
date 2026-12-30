@@ -119,49 +119,99 @@ window.__ModuleLoader__.load({
       // ---- Foldable sidebar (file-tree rail) ----
       '.ce-fs-rail{flex:1;display:flex;flex-direction:column;align-items:flex-start;padding:8px 5px;}',
       '@media (prefers-reduced-motion: reduce){.ce-sidebar{transition:none;}}',
+      // ---- Library header, directory browser and modal ----
+      '.ce-filebar{display:flex;align-items:center;gap:10px;flex:none;box-sizing:border-box;padding:6px 12px;border-bottom:1px solid var(--dsw-alias-border-l1);}',
+      '.ce-btn{border:1px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;line-height:20px;padding:2px 10px;cursor:pointer;white-space:nowrap;}',
+      '.ce-btn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover);}',
+      '.ce-btn:disabled{opacity:0.5;cursor:default;}',
+      '.ce-fs-btn:disabled{opacity:0.4;cursor:default;}',
+      '.ce-fs-btn:disabled:hover{background:transparent;}',
+      '.ce-btn-primary{border-color:var(--dsw-alias-brand-primary);background:var(--dsw-alias-brand-primary);color:#fff;}',
+      '.ce-btn-primary:hover:not(:disabled){background:var(--dsw-alias-brand-primary);opacity:0.9;}',
+      '.ce-locations{flex:none;max-height:34%;overflow:auto;padding:4px 6px;border-bottom:1px solid var(--dsw-alias-border-l1);}',
+      '.ce-locations-title{padding:2px 4px 4px;font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary);}',
+      '.ce-root-row{display:flex;flex-direction:column;align-items:stretch;gap:0;box-sizing:border-box;width:100%;padding:3px 6px;border:none;border-radius:var(--dsw-radius-sm);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;}',
+      '.ce-root-row:hover{background:var(--dsw-alias-interactive-bg-hover);}',
+      '.ce-root-row[data-active]{background:var(--dsw-alias-interactive-bg-hover);}',
+      '.ce-root-name{font-size:12px;line-height:18px;color:var(--dsw-alias-label-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
+      '.ce-root-path{font-size:10px;line-height:14px;color:var(--dsw-alias-label-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
+      '.ce-empty-actions{display:flex;justify-content:center;margin-top:12px;}',
+      '.ce-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:rgba(0,0,0,0.35);}',
+      '.ce-modal{display:flex;flex-direction:column;width:min(620px,100%);max-height:min(80vh,720px);box-sizing:border-box;background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-md);box-shadow:var(--dsw-elevation-prominent);overflow:hidden;}',
+      '.ce-modal-head{display:flex;align-items:center;gap:8px;flex:none;padding:12px 14px;border-bottom:1px solid var(--dsw-alias-border-l1);}',
+      '.ce-modal-title{flex:1;min-width:0;font-size:14px;line-height:20px;font-weight:600;color:var(--dsw-alias-label-primary);}',
+      '.ce-modal-body{flex:1;min-height:0;overflow:auto;padding:12px 14px;}',
+      '.ce-modal-foot{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:none;padding:10px 14px;border-top:1px solid var(--dsw-alias-border-l1);}',
+      '.ce-modal-note{font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary);margin:0 0 10px;}',
+      '.ce-dir-list{display:flex;flex-direction:column;gap:4px;margin:0 0 12px;}',
+      '.ce-dir-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-sm);background:var(--dsw-alias-bg-layer-1);}',
+      '.ce-dir-path{flex:1;min-width:0;overflow-wrap:anywhere;font-size:12px;line-height:18px;color:var(--dsw-alias-label-primary);}',
+      '.ce-dir-remove{flex:none;}',
+      '.ce-field-row{display:flex;align-items:center;gap:8px;}',
+      '.ce-input{flex:1;min-width:0;box-sizing:border-box;height:28px;padding:0 8px;border:1px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-sm);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;outline:none;}',
+      '.ce-input:focus{border-color:var(--dsw-alias-brand-primary);}',
+      '.ce-error{font-size:12px;line-height:18px;color:var(--dsw-alias-state-error-primary);margin:8px 0 0;}',
+      // ---- PDF book gallery ----
+      '.ce-books{flex:1;min-height:0;display:flex;flex-direction:column;}',
+      '.ce-booksbar{display:flex;align-items:center;gap:8px;flex:none;flex-wrap:wrap;box-sizing:border-box;padding:8px 12px;border-bottom:1px solid var(--dsw-alias-border-l1);}',
+      '.ce-books-title{flex:1;min-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:20px;font-weight:500;color:var(--dsw-alias-label-primary);}',
+      '.ce-books-count{flex:none;font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary);}',
+      '.ce-books-search{flex:none;width:180px;max-width:45%;}',
+      '.ce-books-check{display:inline-flex;align-items:center;gap:5px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary);cursor:pointer;user-select:none;white-space:nowrap;}',
+      '.ce-books-scroll{flex:1;min-height:0;overflow:auto;padding:16px;}',
+      '.ce-books-notice{font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary);margin-bottom:10px;}',
+      '.ce-books-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 16px;align-items:start;}',
+      '.ce-book{display:flex;flex-direction:column;gap:6px;padding:0;border:none;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;min-width:0;}',
+      '.ce-book-cover{position:relative;display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:3/4;overflow:hidden;box-sizing:border-box;border:1px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-2);box-shadow:0 1px 2px rgba(0,0,0,0.08);transition:border-color 120ms ease,transform 120ms ease,box-shadow 120ms ease;}',
+      '.ce-book:hover .ce-book-cover{border-color:var(--dsw-alias-brand-primary);transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,0.16);}',
+      '.ce-book-cover img{display:block;width:100%;height:100%;object-fit:contain;background:#fff;}',
+      '.ce-book-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;height:100%;background:linear-gradient(135deg,var(--dsw-alias-bg-layer-2),var(--dsw-alias-bg-layer-1));color:var(--dsw-alias-label-tertiary);font-size:11px;line-height:16px;}',
+      '.ce-book-badge{display:inline-flex;align-items:center;justify-content:center;padding:2px 7px;border:1px solid var(--dsw-alias-border-l2);border-radius:999px;font-size:10px;line-height:14px;letter-spacing:0.04em;color:var(--dsw-alias-label-secondary);}',
+      '.ce-book-cover[data-state="loading"]::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,var(--dsw-alias-interactive-bg-hover) 50%,transparent 80%);animation:ce-sheet 1.4s linear infinite;pointer-events:none;}',
+      '@keyframes ce-sheet{from{transform:translateX(-100%);}to{transform:translateX(100%);}}',
+      '.ce-book-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;line-height:17px;font-weight:500;color:var(--dsw-alias-label-primary);word-break:break-word;}',
+      '.ce-book-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:15px;color:var(--dsw-alias-label-tertiary);}',
+      '.ce-book-skeleton{pointer-events:none;}',
+      '.ce-book-skeleton .ce-book-cover,.ce-book-skeleton .ce-book-title,.ce-book-skeleton .ce-book-sub{background:var(--dsw-alias-bg-layer-2);border-radius:var(--dsw-radius-sm);}',
+      '.ce-book-skeleton .ce-book-title{height:17px;}',
+      '.ce-book-skeleton .ce-book-sub{height:15px;width:60%;}',
+      '.ce-btn:focus-visible,.ce-root-row:focus-visible,.ce-tree-row:focus-visible,.ce-fs-btn:focus-visible,.ce-mode-btn:focus-visible,.ce-save:focus-visible,.ce-book:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px;}',
+      '@media (prefers-reduced-motion: reduce){.ce-book-cover{transition:none;}.ce-book-cover[data-state="loading"]::after{animation:none;}}',
     ].join('\n');
 
     // ---- Small pure helpers ----
-    function shellQuote(value) {
-      return "'" + String(value).replace(/'/g, "'\\''") + "'";
-    }
     function basename(path) {
-      const parts = String(path).split('/');
+      const parts = String(path).split(/[\\/]/);
       return parts[parts.length - 1] || path;
     }
-    function genId() {
-      return 'ce-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+    function parentDir(path) {
+      const value = String(path).replace(/[\\/]+$/, '');
+      const index = Math.max(value.lastIndexOf('/'), value.lastIndexOf('\\'));
+      if (index < 0) return value;
+      if (index === 0) return '/';
+      const parent = value.slice(0, index);
+      return /^[A-Za-z]:$/.test(parent) ? parent + '\\' : parent;
     }
-    function utf8Bytes(text) {
-      return new TextEncoder().encode(text);
+    function comparisonPath(value) {
+      return String(value).replace(/\\/g, '/').replace(/\/+$/, '');
     }
-    function bytesToBase64(bytes) {
-      let binary = '';
-      const chunk = 0x8000;
-      for (let i = 0; i < bytes.length; i += chunk) {
-        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
-      }
-      return btoa(binary);
+    function isWithinDir(root, path) {
+      const left = comparisonPath(root);
+      const right = comparisonPath(path);
+      return right === left || right.startsWith(left + '/');
     }
-    /** Parse a `dsh-resource://file/…` address into a workspace-relative path. */
-    function parseFileAddress(address) {
-      if (typeof address !== 'string') return null;
-      const sessionPrefix = 'dsh-resource://file/session/';
-      if (address.startsWith(sessionPrefix)) {
-        const rest = address.slice(sessionPrefix.length);
-        const slash = rest.indexOf('/');
-        if (slash < 0) return null;
-        let path;
-        try { path = decodeURIComponent(rest.slice(slash + 1)); } catch { path = rest.slice(slash + 1); }
-        return { scope: 'session', sessionId: rest.slice(0, slash), path };
+    function findRoot(directories, path) {
+      let best = null;
+      for (const root of directories) {
+        if (isWithinDir(root, path) && (best == null || root.length > best.length)) best = root;
       }
-      const absolutePrefix = 'dsh-resource://file/absolute/';
-      if (address.startsWith(absolutePrefix)) {
-        let path;
-        try { path = decodeURIComponent(address.slice(absolutePrefix.length)); } catch { path = address.slice(absolutePrefix.length); }
-        return { scope: 'absolute', path };
-      }
-      return null;
+      return best;
+    }
+    function formatBytes(size) {
+      if (typeof size !== 'number' || !isFinite(size) || size < 0) return '';
+      if (size < 1024) return size + ' B';
+      if (size < 1024 * 1024) return (size / 1024).toFixed(size < 10240 ? 1 : 0) + ' KB';
+      return (size / (1024 * 1024)).toFixed(size < 10 * 1024 * 1024 ? 1 : 0) + ' MB';
     }
 
     // ---- Markdown renderer (Preview renderer for the "Markdown" file type) ----
@@ -524,101 +574,9 @@ window.__ModuleLoader__.load({
     }
 
     // ---- Module-level services set in apply ----
-    let remote = null;
-    let sidebarRight = null;
+    let uiWorkspace = null;
 
-    // ---- The on-screen Session (the Files tab's owning session) ----
-    function useCurrentSession() {
-      return React.useSyncExternalStore(
-        (listener) => (sidebarRight == null ? (() => {}) : sidebarRight.mounted.subscribe(listener)),
-        () => (sidebarRight == null ? undefined : sidebarRight.mounted.getSnapshot()),
-      );
-    }
-
-    // ---- Persistent terminal shell (directory listing via ls) ----
-    let shellSession = null;
-    let shellHandle = null;
-    let shellIterator = null;
-    let shellInfoId = null;
-    let shellSeq = 0;
-    let shellQueue = Promise.resolve();
-
-    function readOutput(iterator, marker, timeoutMs) {
-      return new Promise((resolve, reject) => {
-        let buffer = '';
-        let settled = false;
-        let timer;
-        const settle = (fn, value) => { if (settled) return; settled = true; clearTimeout(timer); fn(value); };
-        timer = setTimeout(() => { settle(reject, new Error('shell timed out')); }, timeoutMs);
-        (async () => {
-          try {
-            for (;;) {
-              const { value, done } = await iterator.next();
-              if (done) { settle(resolve, buffer); return; }
-              if (settled) return;
-              if (value != null && value.type === 'output' && typeof value.data === 'string') {
-                buffer += value.data;
-                if (buffer.indexOf(marker) >= 0) { settle(resolve, buffer); return; }
-              }
-            }
-          } catch (error) { settle(reject, error); }
-        })();
-      });
-    }
-
-    async function ensureShell(sessionId) {
-      if (shellIterator != null && shellSession === sessionId) return shellIterator;
-      await closeShell();
-      const created = await remote.terminal.create(sessionId, { id: 'ce-shell-' + genId(), cols: 120, rows: 30 }, undefined);
-      if (!created.ok) throw new Error((created.error && created.error.message) || 'could not start shell');
-      if (created.value.state !== 'running') throw new Error(created.value.error || 'shell failed to start');
-      shellSession = sessionId;
-      shellInfoId = created.value.id;
-      shellHandle = remote.terminal.attach(sessionId, created.value.id, undefined);
-      shellIterator = shellHandle[Symbol.asyncIterator](); // single consumer, created once
-      shellSeq = 0; // restart write sequence for this attachment
-      return shellIterator;
-    }
-
-    async function closeShell() {
-      if (shellHandle == null) return;
-      try { await remote.terminal.close(shellSession, shellInfoId); } catch { /* noop */ }
-      if (typeof shellHandle.dispose === 'function') { try { shellHandle.dispose(); } catch { /* noop */ } }
-      shellHandle = null; shellIterator = null; shellSession = null; shellInfoId = null;
-    }
-
-    function runShell(sessionId, command) {
-      const run = shellQueue.then(async () => {
-        const iterator = await ensureShell(sessionId);
-        // Start/end markers are split across two printfs so the shell's input
-        // echo (if any) never contains the full marker contiguously.
-        const s = 'S' + Math.random().toString(36).slice(2);
-        const e = 'E' + Math.random().toString(36).slice(2);
-        const hs = Math.ceil(s.length / 2);
-        const he = Math.ceil(e.length / 2);
-        const full = 'printf "' + s.slice(0, hs) + '" ; printf "' + s.slice(hs) + '" ; '
-          + command + ' ; printf "' + e.slice(0, he) + '" ; printf "' + e.slice(he) + '"\n';
-        shellHandle.send({ type: 'write', sequence: ++shellSeq, data: full });
-        const output = await readOutput(iterator, e, 15000);
-        const si = output.indexOf(s);
-        const ei = output.indexOf(e, si >= 0 ? si : 0);
-        if (si < 0 || ei < 0) return '';
-        return output.slice(si + s.length, ei);
-      });
-      shellQueue = run.catch(() => {});
-      return run;
-    }
-
-    function joinAbs(dir, name) {
-      return dir.endsWith('/') ? dir + name : dir + '/' + name;
-    }
-    function parentDir(path) {
-      const trimmed = String(path).replace(/\/+$/, '');
-      const idx = trimmed.lastIndexOf('/');
-      return idx <= 0 ? '/' : trimmed.slice(0, idx);
-    }
-
-    // ---- Persistent "last working directory" (survives view re-entry) ----
+    // ---- Last directory (browser localStorage) ----
     const CWD_STORAGE_KEY = 'dsh-library.lastCwd';
 
     function readLastCwd() {
@@ -627,163 +585,213 @@ window.__ModuleLoader__.load({
         return (typeof value === 'string' && value.length > 0) ? value : null;
       } catch { return null; }
     }
+
     function writeLastCwd(path) {
       try {
         if (typeof path === 'string' && path.length > 0) window.localStorage.setItem(CWD_STORAGE_KEY, path);
       } catch { /* storage unavailable or full — persistence is best-effort */ }
     }
 
-    // ---- File explorer (right bar of the Library panel) ----
-    function FileTree(props) {
-      const { sessionId, t, selectedPath, onSelect } = props;
-      const [cwd, setCwd] = React.useState(null);
-      const [homePath, setHomePath] = React.useState(null);
-      const [entries, setEntries] = React.useState({ status: 'loading', dirs: [], files: [] });
-      const mounted = React.useRef(true);
-      // True while `cwd` was restored from storage and not yet confirmed by a
-      // successful `ls`; used to fall back to home if that path no longer exists.
-      const restoredRef = React.useRef(false);
-      const [folded, setFolded] = React.useState(() => {
-        try { return window.localStorage.getItem('dsh-library.fileTreeFolded') === '1'; } catch { return false; }
-      });
-      const toggleFold = () => setFolded((prev) => {
-        const next = !prev;
-        try { window.localStorage.setItem('dsh-library.fileTreeFolded', next ? '1' : '0'); } catch { /* noop */ }
-        return next;
-      });
-
-      React.useEffect(() => {
-        mounted.current = true;
-        (async () => {
-          if (sessionId == null || remote == null) return;
-          try {
-            const home = (await runShell(sessionId, 'echo "$HOME"')).trim();
-            if (!mounted.current) return;
-            const homeDir = home || '/';
-            const saved = readLastCwd();
-            setHomePath(homeDir);
-            restoredRef.current = saved != null;
-            setCwd(saved != null ? saved : homeDir);
-          } catch (error) {
-            if (mounted.current) setEntries({ status: 'error', dirs: [], files: [], message: (error && error.message) || String(error) });
-          }
-        })();
-        return () => {
-          mounted.current = false;
-          void closeShell();
-        };
-      }, [sessionId]);
-
-      // Persist the current directory so the next time the Library view opens it
-      // resumes here instead of the session home.
-      React.useEffect(() => {
-        if (cwd != null) writeLastCwd(cwd);
-      }, [cwd]);
-
-      React.useEffect(() => {
-        if (folded || cwd == null || sessionId == null || remote == null) return;
-        let cancelled = false;
-        setEntries({ status: 'loading', dirs: [], files: [] });
-        runShell(sessionId, 'ls -1p --color=never -- ' + shellQuote(cwd))
-          .then((out) => {
-            if (cancelled) return;
-            restoredRef.current = false;
-            const dirs = [];
-            const files = [];
-            for (const raw of out.split('\n')) {
-              const line = raw.trim();
-              if (line === '' || line === '.' || line === '..') continue;
-              if (line.endsWith('/')) {
-                const name = line.slice(0, -1);
-                if (name !== '') dirs.push({ name, path: joinAbs(cwd, name) });
-              } else {
-                files.push({ name: line, path: joinAbs(cwd, line) });
-              }
-            }
-            dirs.sort((a, b) => a.name.localeCompare(b.name));
-            files.sort((a, b) => a.name.localeCompare(b.name));
-            setEntries({ status: 'ready', dirs, files });
-          })
-          .catch((error) => {
-            if (cancelled) return;
-            // A remembered directory may have been deleted or made unreadable
-            // since last time; recover to the session home instead of sticking
-            // on an error.
-            if (restoredRef.current && homePath != null && cwd !== homePath) {
-              restoredRef.current = false;
-              setCwd(homePath);
-            } else {
-              setEntries({ status: 'error', dirs: [], files: [], message: (error && error.message) || String(error) });
-            }
-          });
-        return () => { cancelled = true; };
-      }, [cwd, sessionId, folded]);
-
-      const goUp = () => { if (cwd != null) setCwd(parentDir(cwd)); };
-      const goHome = () => { if (homePath != null) setCwd(homePath); };
-
-      if (folded) {
-        return h('div', { className: 'ce-sidebar', 'data-folded': '' },
-          h('div', { className: 'ce-fs-rail' },
-            h('button', { type: 'button', className: 'ce-fs-btn', onClick: toggleFold, title: t('tree.expand'), 'aria-label': t('tree.expand') }, '«')));
-      }
-      return h('div', { className: 'ce-sidebar' },
-        h('div', { className: 'ce-fs' },
-          h('div', { className: 'ce-fs-toolbar' },
-            h('button', { type: 'button', className: 'ce-fs-btn', onClick: goUp, title: 'Up', 'aria-label': 'Up' }, '↑'),
-            h('button', { type: 'button', className: 'ce-fs-btn', onClick: goHome, title: 'Home', 'aria-label': 'Home' }, '⌂'),
-            h('span', { className: 'ce-fs-path', title: cwd ?? '' }, cwd ?? ''),
-            h('button', { type: 'button', className: 'ce-fs-btn', onClick: toggleFold, title: t('tree.collapse'), 'aria-label': t('tree.collapse') }, '»')),
-        h('div', { className: 'ce-fs-list' },
-          entries.status === 'loading'
-            ? h('div', { className: 'ce-tree-note' }, '…')
-            : entries.status === 'error'
-              ? h('div', { className: 'ce-tree-note' }, t('view.dirError') + (entries.message != null ? ': ' + entries.message : ''))
-              : h('div', null,
-                  entries.dirs.map((d) => h('button', {
-                    type: 'button', key: d.path, className: 'ce-tree-row',
-                    onClick: () => { setCwd(d.path); },
-                  },
-                  h('span', { className: 'ce-tree-caret', 'aria-hidden': true }, '▸'),
-                  h('span', null, d.name))),
-                  entries.files.map((f) => h('button', {
-                    type: 'button', key: f.path,
-                    className: 'ce-tree-row' + (selectedPath === f.path ? ' ce-tree-selected' : ''),
-                    onClick: () => { onSelect(f.path); },
-                  },
-                  h('span', { className: 'ce-tree-caret', 'aria-hidden': true }, ' '),
-                  h('span', null, f.name))),
-                  entries.dirs.length === 0 && entries.files.length === 0
-                    ? h('div', { className: 'ce-tree-note' }, t('view.emptyDir'))
-                    : null))));
+    // ---- HTTP helpers (same-origin Host API, all paths confined to mounts) ----
+    function errorText(error) {
+      if (error != null && typeof error.message === 'string' && error.message !== '') return error.message;
+      return String(error);
     }
 
-    // ---- Read one file's bytes; returns { status, text, data, absolutePath } ----
-    // `text` is the UTF-8 decode (used by text renderers); `data` is the raw
-    // byte buffer (used by binary renderers such as the PDF preview).
-    function useFileText(sessionId, path) {
-      const [state, setState] = React.useState({ status: 'idle', text: '', data: null, absolutePath: null });
+    async function responseError(response) {
+      try {
+        const body = await response.json();
+        if (body != null && typeof body.error === 'string' && body.error !== '') return body.error;
+      } catch { /* not a JSON error body */ }
+      return 'Library request failed (' + response.status + ').';
+    }
+
+    async function apiJson(url, options = {}) {
+      const response = await fetch(url, {
+        method: options.method ?? 'GET',
+        headers: options.body === undefined ? undefined : { 'content-type': 'application/json' },
+        body: options.body === undefined ? undefined : JSON.stringify(options.body),
+        signal: options.signal,
+      });
+      if (!response.ok) {
+        const error = new Error(await responseError(response));
+        error.status = response.status;
+        throw error;
+      }
+      return response.json();
+    }
+
+    async function fetchBytes(path, signal) {
+      const response = await fetch('/api/library/file?path=' + encodeURIComponent(path), { signal });
+      if (!response.ok) {
+        const error = new Error(await responseError(response));
+        error.status = response.status;
+        throw error;
+      }
+      return response.arrayBuffer();
+    }
+
+    async function saveFile(path, content) {
+      return apiJson('/api/library/file?path=' + encodeURIComponent(path), {
+        method: 'PUT',
+        body: { content },
+      });
+    }
+
+    async function pickHostDirectory() {
+      if (uiWorkspace == null || typeof uiWorkspace.pickDirectory !== 'function') {
+        throw new Error('The directory picker is not available.');
+      }
+      return uiWorkspace.pickDirectory();
+    }
+
+    // ---- Data hooks ----
+    function useLibrarySettings() {
+      const [state, setState] = React.useState({ status: 'loading', directories: [], error: null });
+      const [nonce, setNonce] = React.useState(0);
       React.useEffect(() => {
-        if (path == null || remote == null) {
-          setState({ status: 'idle', text: '', data: null, absolutePath: null });
+        let cancelled = false;
+        const controller = new AbortController();
+        setState((previous) => previous.status === 'ready'
+          ? previous
+          : { status: 'loading', directories: [], error: null });
+        apiJson('/api/library/settings', { signal: controller.signal })
+          .then((result) => {
+            if (cancelled) return;
+            setState({
+              status: 'ready',
+              directories: Array.isArray(result.directories) ? result.directories : [],
+              error: null,
+            });
+          })
+          .catch((error) => {
+            if (cancelled || controller.signal.aborted) return;
+            setState({ status: 'error', directories: [], error: errorText(error) });
+          });
+        return () => { cancelled = true; controller.abort(); };
+      }, [nonce]);
+      return {
+        ...state,
+        reload() { setNonce((value) => value + 1); },
+        replaceDirectories(directories) {
+          setState({
+            status: 'ready',
+            directories: Array.isArray(directories) ? directories : [],
+            error: null,
+          });
+        },
+      };
+    }
+
+    function useDirectory(path) {
+      const [state, setState] = React.useState({ status: 'idle', entries: [], truncated: false, error: null, code: null });
+      const [nonce, setNonce] = React.useState(0);
+      React.useEffect(() => {
+        if (path == null) {
+          setState({ status: 'idle', entries: [], truncated: false, error: null, code: null });
           return undefined;
         }
         let cancelled = false;
         const controller = new AbortController();
-        setState({ status: 'loading', text: '', data: null, absolutePath: null });
-        remote.workspaceFiles.readBytes(sessionId, path, {}, controller.signal)
+        setState({ status: 'loading', entries: [], truncated: false, error: null, code: null });
+        apiJson('/api/library/list?path=' + encodeURIComponent(path), { signal: controller.signal })
           .then((result) => {
             if (cancelled) return;
-            if (!result.ok) { setState({ status: 'error', text: '', data: null, absolutePath: null }); return; }
-            const data = result.value.data;
-            let text = '';
-            try { text = new TextDecoder('utf-8', { fatal: false }).decode(data); }
-            catch { setState({ status: 'error', text: '', data: null, absolutePath: null }); return; }
-            setState({ status: 'ready', text, data, absolutePath: result.value.absolutePath });
+            setState({
+              status: 'ready',
+              entries: Array.isArray(result.entries) ? result.entries : [],
+              truncated: result.truncated === true,
+              error: null,
+              code: null,
+            });
           })
-          .catch(() => { if (!cancelled) setState({ status: 'error', text: '', data: null, absolutePath: null }); });
+          .catch((error) => {
+            if (cancelled || controller.signal.aborted) return;
+            setState({
+              status: 'error', entries: [], truncated: false, error: errorText(error),
+              code: typeof error?.status === 'number' ? error.status : null,
+            });
+          });
         return () => { cancelled = true; controller.abort(); };
-      }, [sessionId, path]);
+      }, [path, nonce]);
+      return { ...state, reload() { setNonce((value) => value + 1); } };
+    }
+
+    function useBooks(path, recursive) {
+      const [state, setState] = React.useState({ status: 'idle', books: [], truncated: false, error: null, code: null });
+      const [nonce, setNonce] = React.useState(0);
+      React.useEffect(() => {
+        if (path == null) {
+          setState({ status: 'idle', books: [], truncated: false, error: null, code: null });
+          return undefined;
+        }
+        let cancelled = false;
+        const controller = new AbortController();
+        setState({ status: 'loading', books: [], truncated: false, error: null, code: null });
+        const params = 'path=' + encodeURIComponent(path) + '&recursive=' + (recursive ? '1' : '0');
+        apiJson('/api/library/books?' + params, { signal: controller.signal })
+          .then((result) => {
+            if (cancelled) return;
+            setState({
+              status: 'ready',
+              books: Array.isArray(result.books) ? result.books : [],
+              truncated: result.truncated === true,
+              error: null,
+              code: null,
+            });
+          })
+          .catch((error) => {
+            if (cancelled || controller.signal.aborted) return;
+            setState({
+              status: 'error', books: [], truncated: false, error: errorText(error),
+              code: typeof error?.status === 'number' ? error.status : null,
+            });
+          });
+        return () => { cancelled = true; controller.abort(); };
+      }, [path, recursive, nonce]);
+      return { ...state, reload() { setNonce((value) => value + 1); } };
+    }
+
+    // ---- Read one file's bytes; text is decoded only for text types ----
+    function useFileContent(path, binary) {
+      const [state, setState] = React.useState({ status: 'idle', text: '', data: null, absolutePath: null, error: null, code: null });
+      React.useEffect(() => {
+        if (path == null) {
+          setState({ status: 'idle', text: '', data: null, absolutePath: null, error: null, code: null });
+          return undefined;
+        }
+        let cancelled = false;
+        const controller = new AbortController();
+        setState({ status: 'loading', text: '', data: null, absolutePath: path, error: null, code: null });
+        fetch('/api/library/file?path=' + encodeURIComponent(path), { signal: controller.signal })
+          .then(async (response) => {
+            if (!response.ok) {
+              const error = new Error(await responseError(response));
+              error.status = response.status;
+              throw error;
+            }
+            const data = await response.arrayBuffer();
+            let text = '';
+            if (!binary) {
+              try {
+                text = new TextDecoder('utf-8', { fatal: false }).decode(data);
+              } catch {
+                throw new Error('Could not decode this file as text.');
+              }
+            }
+            if (!cancelled) {
+              setState({ status: 'ready', text, data, absolutePath: path, error: null, code: null });
+            }
+          })
+          .catch((error) => {
+            if (cancelled || controller.signal.aborted) return;
+            setState({
+              status: 'error', text: '', data: null, absolutePath: path, error: errorText(error),
+              code: typeof error?.status === 'number' ? error.status : null,
+            });
+          });
+        return () => { cancelled = true; controller.abort(); };
+      }, [path, binary]);
       return state;
     }
 
@@ -808,77 +816,487 @@ window.__ModuleLoader__.load({
       return url;
     }
 
-    // ---- Save via the terminal controller (client-accessible write) ----
-    /** Accumulate terminal output until `prefix` appears; resolve to the trailing exit code. */
-    function waitForStatus(handle, prefix, timeoutMs) {
-      return new Promise((resolve, reject) => {
-        const iterator = handle[Symbol.asyncIterator]();
-        let buffer = '';
-        let settled = false;
-        let timer;
-        const settle = (fn, value) => {
-          if (settled) return;
-          settled = true;
-          clearTimeout(timer);
-          fn(value);
-        };
-        timer = setTimeout(() => {
-          settle(reject, new Error('save timed out'));
-          try { iterator.return && iterator.return(); } catch { /* noop */ }
-        }, timeoutMs);
-        (async () => {
-          try {
-            for (;;) {
-              const { value, done } = await iterator.next();
-              if (done) { settle(resolve, ''); return; }
-              if (settled) return;
-              if (value != null && value.type === 'output' && typeof value.data === 'string') {
-                buffer += value.data;
-                const idx = buffer.indexOf(prefix);
-                if (idx >= 0) {
-                  const match = buffer.slice(idx + prefix.length).match(/^\d+/);
-                  settle(resolve, match == null ? '' : match[0]);
-                  return;
-                }
-              }
-            }
-          } catch (error) {
-            settle(reject, error);
-          }
-        })();
+    // ---- PDF.js browser engine for book cover thumbnails ----
+    const PDFJS_BASE = '/api/library/vendor/pdfjs/';
+    const PDFJS_VERSION = '6.3.289';
+    let pdfjsPromise = null;
+
+    function loadPdfjs() {
+      if (pdfjsPromise == null) {
+        pdfjsPromise = import(PDFJS_BASE + 'pdf.min.mjs?v=' + PDFJS_VERSION).then((module) => {
+          module.GlobalWorkerOptions.workerSrc = PDFJS_BASE + 'pdf.worker.min.mjs?v=' + PDFJS_VERSION;
+          return module;
+        }).catch((error) => {
+          pdfjsPromise = null;
+          throw error;
+        });
+      }
+      return pdfjsPromise;
+    }
+
+    function createSlots(limit) {
+      let active = 0;
+      const waiting = [];
+      const drain = () => {
+        while (active < limit && waiting.length > 0) {
+          const job = waiting.shift();
+          active += 1;
+          Promise.resolve()
+            .then(job.run)
+            .then(job.resolve, job.reject)
+            .finally(() => {
+              active -= 1;
+              drain();
+            });
+        }
+      };
+      return (run) => new Promise((resolve, reject) => {
+        waiting.push({ run, resolve, reject });
+        drain();
       });
     }
 
-    async function saveFile(sessionId, absolutePath, content) {
-      if (remote == null) throw new Error('remote unavailable');
-      const created = await remote.terminal.create(sessionId, { id: genId(), cols: 120, rows: 30 }, undefined);
-      if (!created.ok) throw new Error((created.error && created.error.message) || 'could not start terminal');
-      const info = created.value;
-      let handle;
-      try {
-        handle = remote.terminal.attach(sessionId, info.id, undefined);
-        const b64 = bytesToBase64(utf8Bytes(content));
-        // PTY canonical mode truncates a single input line near 4096 bytes, so
-        // chunk the base64 and join the chunks inside the shell; `base64 -d`
-        // ignores the embedded newlines. The sentinel carries the write's exit
-        // status so a failed write is reported, not silently accepted.
-        let command;
-        if (b64 === '') {
-          command = ': > ' + shellQuote(absolutePath) + '; printf "CE_SAVE_STATUS_%s" "$?"\n';
-        } else {
-          const chunks = [];
-          for (let i = 0; i < b64.length; i += 3800) chunks.push(b64.slice(i, i + 3800));
-          const emit = chunks.map((chunk) => "printf '%s\\n' " + shellQuote(chunk)).join('; ');
-          command = '{ ' + emit + '; } | base64 -d > ' + shellQuote(absolutePath)
-            + '; printf "CE_SAVE_STATUS_%s" "$?"\n';
-        }
-        handle.send({ type: 'write', sequence: 1, data: command });
-        const code = await waitForStatus(handle, 'CE_SAVE_STATUS_', 30000);
-        if (code !== '0') throw new Error('save failed (exit status ' + (code || 'unknown') + ')');
-      } finally {
-        try { await remote.terminal.close(sessionId, info.id); } catch { /* terminal already gone */ }
-        if (handle != null && typeof handle.dispose === 'function') { try { handle.dispose(); } catch { /* noop */ } }
+    const coverSlot = createSlots(2);
+    const coverCache = new Map();
+    const coverPending = new Map();
+    const COVER_CACHE_LIMIT = 300;
+
+    function coverKey(book) {
+      return book.path + '|' + (book.size ?? '') + '|' + (book.mtimeMs ?? '');
+    }
+
+    function putCover(key, url) {
+      if (coverCache.size >= COVER_CACHE_LIMIT && !coverCache.has(key)) {
+        const oldest = coverCache.keys().next().value;
+        if (oldest !== undefined) coverCache.delete(oldest);
       }
+      coverCache.set(key, url);
+    }
+
+    async function renderBookCover(book) {
+      const pdfjs = await loadPdfjs();
+      const bytes = await fetchBytes(book.path);
+      const loading = pdfjs.getDocument({
+        data: new Uint8Array(bytes),
+        cMapUrl: PDFJS_BASE + 'cmaps/',
+        cMapPacked: true,
+        standardFontDataUrl: PDFJS_BASE + 'standard_fonts/',
+        wasmUrl: PDFJS_BASE + 'wasm/',
+        useWorkerFetch: true,
+        isEvalSupported: false,
+        enableXfa: false,
+      });
+      let document = null;
+      try {
+        document = await loading.promise;
+        const page = await document.getPage(1);
+        const base = page.getViewport({ scale: 1 });
+        if (!(base.width > 0) || !(base.height > 0)) throw new Error('PDF page has no size.');
+        const fit = Math.min(320 / base.width, 440 / base.height);
+        const viewport = page.getViewport({ scale: Math.max(0.01, fit) * 2 });
+        const canvas = window.document.createElement('canvas');
+        canvas.width = Math.max(1, Math.ceil(viewport.width));
+        canvas.height = Math.max(1, Math.ceil(viewport.height));
+        await page.render({ canvas, viewport, background: '#ffffff' }).promise;
+        const url = canvas.toDataURL('image/jpeg', 0.85);
+        if (url === 'data:,') throw new Error('PDF cover was empty.');
+        return url;
+      } finally {
+        if (document != null) {
+          try { await document.destroy(); } catch { /* noop */ }
+        } else {
+          try { await loading.destroy(); } catch { /* noop */ }
+        }
+      }
+    }
+
+    function loadBookCover(book) {
+      const key = coverKey(book);
+      if (coverCache.has(key)) return Promise.resolve(coverCache.get(key));
+      if (coverPending.has(key)) return coverPending.get(key);
+      const pending = coverSlot(() => renderBookCover(book))
+        .then((url) => {
+          putCover(key, url);
+          coverPending.delete(key);
+          return url;
+        })
+        .catch((error) => {
+          coverPending.delete(key);
+          throw error;
+        });
+      coverPending.set(key, pending);
+      return pending;
+    }
+
+    function relativeFolder(relativePath) {
+      if (typeof relativePath !== 'string') return '';
+      const index = relativePath.lastIndexOf('/');
+      return index <= 0 ? '' : relativePath.slice(0, index);
+    }
+
+    function BookCard({ book, onOpen, t }) {
+      const [cover, setCover] = React.useState(() => {
+        const cached = coverCache.get(coverKey(book));
+        return cached != null ? { status: 'ready', url: cached } : { status: 'idle', url: null };
+      });
+      const [visible, setVisible] = React.useState(false);
+      const cardRef = React.useRef(null);
+
+      React.useEffect(() => {
+        const node = cardRef.current;
+        if (node == null || typeof IntersectionObserver !== 'function') {
+          setVisible(true);
+          return undefined;
+        }
+        const observer = new IntersectionObserver((entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            setVisible(true);
+            observer.disconnect();
+          }
+        }, { rootMargin: '240px 0px', threshold: 0.01 });
+        observer.observe(node);
+        return () => observer.disconnect();
+      }, []);
+
+      React.useEffect(() => {
+        if (!visible) return undefined;
+        const cached = coverCache.get(coverKey(book));
+        if (cached != null) {
+          setCover({ status: 'ready', url: cached });
+          return undefined;
+        }
+        let cancelled = false;
+        setCover({ status: 'loading', url: null });
+        loadBookCover(book).then(
+          (url) => { if (!cancelled) setCover({ status: 'ready', url }); },
+          () => { if (!cancelled) setCover({ status: 'error', url: null }); },
+        );
+        return () => { cancelled = true; };
+      }, [visible, book.path, book.size, book.mtimeMs]);
+
+      const folder = relativeFolder(book.relativePath);
+      const size = formatBytes(book.size);
+      const tooltip = book.path + (size === '' ? '' : ' · ' + size);
+      return h('button', {
+        type: 'button',
+        className: 'ce-book',
+        ref: cardRef,
+        title: tooltip,
+        'aria-label': t('books.open') + ': ' + book.title,
+        onClick: () => onOpen(book),
+      },
+        h('div', { className: 'ce-book-cover', 'data-state': cover.status },
+          cover.url != null
+            ? h('img', { src: cover.url, alt: book.title, draggable: false })
+            : h('div', { className: 'ce-book-placeholder' },
+                h('span', { className: 'ce-book-badge' }, 'PDF'))),
+        h('div', { className: 'ce-book-title' }, book.title),
+        folder === '' ? null : h('div', { className: 'ce-book-sub' }, folder));
+    }
+
+    function BooksGallery({ cwd, t, onOpen }) {
+      const [recursive, setRecursive] = React.useState(() => {
+        try { return window.localStorage.getItem('dsh-library.booksRecursive') !== '0'; } catch { return true; }
+      });
+      const [query, setQuery] = React.useState('');
+      const books = useBooks(cwd, recursive);
+
+      React.useEffect(() => { setQuery(''); }, [cwd]);
+
+      const toggleRecursive = () => setRecursive((previous) => {
+        const next = !previous;
+        try { window.localStorage.setItem('dsh-library.booksRecursive', next ? '1' : '0'); } catch { /* noop */ }
+        return next;
+      });
+
+      const all = books.books;
+      const needle = query.trim().toLowerCase();
+      const shown = needle === ''
+        ? all
+        : all.filter((book) =>
+            book.title.toLowerCase().includes(needle)
+            || book.relativePath.toLowerCase().includes(needle));
+
+      const countLabel = books.status !== 'ready'
+        ? ''
+        : needle === ''
+          ? t('books.count', { count: all.length })
+          : t('books.matchCount', { count: shown.length, total: all.length });
+
+      return h('div', { className: 'ce-books' },
+        h('div', { className: 'ce-booksbar' },
+          h('div', { className: 'ce-books-title', title: cwd ?? '' },
+            t('books.title') + (cwd == null ? '' : ' · ' + basename(cwd))),
+          h('span', { className: 'ce-books-count' }, countLabel),
+          h('input', {
+            type: 'search',
+            className: 'ce-input ce-books-search',
+            value: query,
+            placeholder: t('books.search'),
+            'aria-label': t('books.search'),
+            onChange: (event) => setQuery(event.target.value),
+          }),
+          h('label', { className: 'ce-books-check' },
+            h('input', { type: 'checkbox', checked: recursive, onChange: toggleRecursive }),
+            t('books.recursive')),
+          h('button', {
+            type: 'button', className: 'ce-fs-btn', onClick: books.reload,
+            title: t('tree.refresh'), 'aria-label': t('tree.refresh'),
+          }, '↻')),
+        h('div', { className: 'ce-books-scroll' },
+          books.status === 'loading'
+            ? h('div', { className: 'ce-books-grid' },
+                Array.from({ length: 8 }, (_, index) => h('div', {
+                  key: 'skeleton-' + index,
+                  className: 'ce-book ce-book-skeleton',
+                  'aria-hidden': true,
+                },
+                h('div', { className: 'ce-book-cover' }),
+                h('div', { className: 'ce-book-title' }),
+                h('div', { className: 'ce-book-sub' }))))
+            : books.status === 'error'
+              ? h('div', { className: 'ce-status ce-status-error' },
+                  t('books.scanError') + (books.error ? ': ' + books.error : ''))
+              : books.status === 'idle'
+                ? h('div', { className: 'ce-status' }, t('view.loading'))
+                : all.length === 0
+                  ? h('div', { className: 'ce-empty' }, t('books.empty'))
+                  : shown.length === 0
+                    ? h('div', { className: 'ce-empty' }, t('books.noMatch'))
+                    : h('div', null,
+                        books.truncated
+                          ? h('div', { className: 'ce-books-notice' },
+                              t('books.truncated', { count: all.length }))
+                          : null,
+                        h('div', { className: 'ce-books-grid' },
+                          shown.map((book) => h(BookCard, {
+                            key: book.path, book, onOpen, t,
+                          }))))));
+    }
+
+    // ---- Directory browser (right bar of the Library panel) ----
+    function DirectoryBrowser({ directories, cwd, onNavigate, selectedPath, onSelectFile, t }) {
+      const listing = useDirectory(cwd);
+      const [folded, setFolded] = React.useState(() => {
+        try { return window.localStorage.getItem('dsh-library.fileTreeFolded') === '1'; } catch { return false; }
+      });
+      const toggleFold = () => setFolded((previous) => {
+        const next = !previous;
+        try { window.localStorage.setItem('dsh-library.fileTreeFolded', next ? '1' : '0'); } catch { /* noop */ }
+        return next;
+      });
+
+      // A remembered (or previously selected) directory may have been deleted
+      // while its mount still exists. Recover to the first mount on a 404; other
+      // failures keep the error visible.
+      React.useEffect(() => {
+        if (listing.status !== 'error' || listing.code !== 404 || cwd == null) return;
+        const first = directories[0];
+        if (first != null && comparisonPath(first) !== comparisonPath(cwd)) onNavigate(first);
+      }, [listing.status, listing.code, cwd, directories, onNavigate]);
+
+      if (folded) {
+        return h('div', { className: 'ce-sidebar', 'data-folded': '' },
+          h('div', { className: 'ce-fs-rail' },
+            h('button', {
+              type: 'button', className: 'ce-fs-btn', onClick: toggleFold,
+              title: t('tree.expand'), 'aria-label': t('tree.expand'),
+            }, '«')));
+      }
+
+      const activeRoot = cwd == null ? null : findRoot(directories, cwd);
+      const atRoot = activeRoot != null && cwd != null
+        && comparisonPath(activeRoot) === comparisonPath(cwd);
+      const goUp = () => {
+        if (cwd != null && !atRoot) onNavigate(parentDir(cwd));
+      };
+      const dirs = listing.entries.filter((entry) => entry.kind === 'directory');
+      const files = listing.entries.filter((entry) => entry.kind === 'file');
+
+      return h('div', { className: 'ce-sidebar' },
+        h('div', { className: 'ce-fs' },
+          h('div', { className: 'ce-locations' },
+            h('div', { className: 'ce-locations-title' }, t('tree.locations')),
+            directories.map((directory) => h('button', {
+              type: 'button',
+              key: directory,
+              className: 'ce-root-row',
+              'data-active': activeRoot === directory ? '' : undefined,
+              title: directory,
+              onClick: () => onNavigate(directory),
+            },
+            h('span', { className: 'ce-root-name' }, basename(directory)),
+            h('span', { className: 'ce-root-path' }, directory)))),
+          h('div', { className: 'ce-fs-toolbar' },
+            h('button', {
+              type: 'button', className: 'ce-fs-btn', onClick: goUp, disabled: atRoot,
+              title: t('tree.up'), 'aria-label': t('tree.up'),
+            }, '↑'),
+            h('button', {
+              type: 'button', className: 'ce-fs-btn', onClick: listing.reload,
+              title: t('tree.refresh'), 'aria-label': t('tree.refresh'),
+            }, '↻'),
+            h('span', { className: 'ce-fs-path', title: cwd ?? '' }, cwd ?? ''),
+            h('button', {
+              type: 'button', className: 'ce-fs-btn', onClick: toggleFold,
+              title: t('tree.collapse'), 'aria-label': t('tree.collapse'),
+            }, '»')),
+          h('div', { className: 'ce-fs-list' },
+            listing.status === 'loading'
+              ? h('div', { className: 'ce-tree-note' }, '…')
+              : listing.status === 'error'
+                ? h('div', { className: 'ce-tree-note' },
+                    t('view.dirError') + (listing.error ? ': ' + listing.error : ''))
+                : listing.status === 'idle'
+                  ? h('div', { className: 'ce-tree-note' }, t('view.emptyDir'))
+                  : h('div', null,
+                      dirs.map((entry) => h('button', {
+                        type: 'button',
+                        key: entry.path,
+                        className: 'ce-tree-row',
+                        onClick: () => onNavigate(entry.path),
+                      },
+                      h('span', { className: 'ce-tree-caret', 'aria-hidden': true }, '▸'),
+                      h('span', null, entry.name))),
+                      files.map((entry) => h('button', {
+                        type: 'button',
+                        key: entry.path,
+                        className: 'ce-tree-row' + (selectedPath === entry.path ? ' ce-tree-selected' : ''),
+                        onClick: () => onSelectFile(entry.path),
+                      },
+                      h('span', { className: 'ce-tree-caret', 'aria-hidden': true }, ' '),
+                      h('span', null, entry.name))),
+                      dirs.length === 0 && files.length === 0
+                        ? h('div', { className: 'ce-tree-note' }, t('view.emptyDir'))
+                        : null,
+                      listing.truncated
+                        ? h('div', { className: 'ce-tree-note' }, t('view.truncated'))
+                        : null))));
+    }
+
+    // ---- Manage mounted library directories ----
+    function SettingsModal({ directories, onSave, onBrowse, onClose, t }) {
+      const [input, setInput] = React.useState('');
+      const [busy, setBusy] = React.useState(false);
+      const [error, setError] = React.useState(null);
+      const mounted = React.useRef(true);
+
+      React.useEffect(() => {
+        mounted.current = true;
+        return () => { mounted.current = false; };
+      }, []);
+
+      React.useEffect(() => {
+        const onKeyDown = (event) => {
+          if (event.key === 'Escape') onClose();
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+      }, [onClose]);
+
+      const commit = async (next) => {
+        setBusy(true);
+        setError(null);
+        try {
+          return await onSave(next);
+        } catch (failure) {
+          if (mounted.current) setError(errorText(failure));
+          return null;
+        } finally {
+          if (mounted.current) setBusy(false);
+        }
+      };
+
+      const add = async (raw) => {
+        const value = String(raw ?? '').trim();
+        if (value === '') return;
+        const updated = await commit([...directories, value]);
+        if (updated == null) return;
+        if (updated.length <= directories.length) {
+          setError(t('directories.alreadyAdded'));
+          return;
+        }
+        setInput('');
+      };
+
+      const browse = async () => {
+        setBusy(true);
+        setError(null);
+        try {
+          const picked = await onBrowse();
+          if (picked == null) return;
+          setBusy(false);
+          await add(picked);
+        } catch (failure) {
+          if (mounted.current) setError(t('directories.pickFailed') + (errorText(failure) ? ': ' + errorText(failure) : ''));
+        } finally {
+          if (mounted.current) setBusy(false);
+        }
+      };
+
+      const remove = async (path) => {
+        await commit(directories.filter((directory) => directory !== path));
+      };
+
+      return h('div', {
+        className: 'ce-overlay',
+        role: 'presentation',
+        onMouseDown: (event) => { if (event.target === event.currentTarget) onClose(); },
+      },
+      h('div', {
+        className: 'ce-modal',
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-label': t('directories.title'),
+      },
+      h('div', { className: 'ce-modal-head' },
+        h('div', { className: 'ce-modal-title' }, t('directories.title')),
+        h('button', {
+          type: 'button', className: 'ce-fs-btn', onClick: onClose,
+          title: t('directories.close'), 'aria-label': t('directories.close'),
+        }, '×')),
+      h('div', { className: 'ce-modal-body' },
+        h('p', { className: 'ce-modal-note' }, t('directories.hint')),
+        directories.length === 0
+          ? h('p', { className: 'ce-modal-note' }, t('directories.empty'))
+          : h('div', { className: 'ce-dir-list' },
+              directories.map((directory) => h('div', { className: 'ce-dir-row', key: directory },
+                h('span', { className: 'ce-dir-path' }, directory),
+                h('button', {
+                  type: 'button',
+                  className: 'ce-btn ce-dir-remove',
+                  disabled: busy,
+                  onClick: () => remove(directory),
+                }, t('directories.remove'))))),
+        h('div', { className: 'ce-field-row' },
+          h('input', {
+            type: 'text',
+            className: 'ce-input',
+            value: input,
+            autoFocus: true,
+            placeholder: t('directories.placeholder'),
+            'aria-label': t('directories.add'),
+            onChange: (event) => setInput(event.target.value),
+            onKeyDown: (event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                void add(input);
+              }
+            },
+          }),
+          h('button', {
+            type: 'button', className: 'ce-btn', disabled: busy, onClick: () => browse(),
+          }, t('directories.browse')),
+          h('button', {
+            type: 'button', className: 'ce-btn ce-btn-primary',
+            disabled: busy || input.trim() === '',
+            onClick: () => add(input),
+          }, t('directories.add'))),
+        error == null ? null : h('div', { className: 'ce-error' }, error)),
+      h('div', { className: 'ce-modal-foot' },
+        h('button', {
+          type: 'button', className: 'ce-btn ce-btn-primary', onClick: onClose,
+        }, t('directories.done')))));
     }
 
     // ---- Sidebar panel icon ----
@@ -1018,14 +1436,12 @@ window.__ModuleLoader__.load({
 
     // ---- The Library editor panel ----
     function LibraryPage(props) {
-      const { t, useSessions } = props;
-      const mountedSession = useCurrentSession();
-      const fallbackSession = typeof useSessions === 'function'
-        ? useSessions((s) => (s != null && s.ids != null && s.ids.length > 0 ? s.ids[0] : undefined))
-        : undefined;
-      const sessionId = mountedSession ?? fallbackSession;
+      const { t } = props;
+      const settings = useLibrarySettings();
+      const [view, setView] = React.useState('files');
+      const [cwd, setCwd] = React.useState(null);
       const [selectedPath, setSelectedPath] = React.useState(null);
-      const fileText = useFileText(sessionId, selectedPath);
+      const [directoriesOpen, setDirectoriesOpen] = React.useState(false);
       const [draft, setDraft] = React.useState(null);
       const [savedText, setSavedText] = React.useState(null);
       const [mode, setMode] = React.useState('preview');
@@ -1034,16 +1450,44 @@ window.__ModuleLoader__.load({
       const [saveError, setSaveError] = React.useState(null);
       const fileKeyRef = React.useRef(null);
 
+      const directoriesKey = settings.directories.join('\n');
+
+      // Keep the current directory inside a mounted directory and restore the
+      // last-used location when it is still mounted.
+      React.useEffect(() => {
+        if (settings.status !== 'ready') return;
+        const directories = settings.directories;
+        setCwd((current) => {
+          if (current != null && findRoot(directories, current) != null) return current;
+          const saved = readLastCwd();
+          if (saved != null && findRoot(directories, saved) != null) return saved;
+          return directories.length > 0 ? directories[0] : null;
+        });
+      }, [settings.status, directoriesKey]);
+
+      // A selected file stops being reachable when its mounted directory is removed.
+      React.useEffect(() => {
+        if (settings.status !== 'ready' || selectedPath == null) return;
+        if (findRoot(settings.directories, selectedPath) == null) setSelectedPath(null);
+      }, [settings.status, directoriesKey, selectedPath]);
+
+      React.useEffect(() => {
+        if (cwd != null) writeLastCwd(cwd);
+      }, [cwd]);
+
       const selectedName = selectedPath == null ? null : basename(selectedPath);
       const detectedType = selectedName == null ? null : detectFileType(selectedName);
       const isBinary = detectedType != null && detectedType.binary === true;
       const binaryKind = isBinary ? detectedType.kind : null;
       const binaryMime = binaryMimeFor(detectedType, selectedName);
-      const objectUrl = useObjectUrl(fileText.data, binaryMime);
+      const fileText = useFileContent(selectedPath, isBinary);
+      const fileCurrent = selectedPath != null && fileText.absolutePath === selectedPath;
+      const fileStatus = selectedPath == null ? 'idle' : fileCurrent ? fileText.status : 'loading';
+      const objectUrl = useObjectUrl(fileCurrent ? fileText.data : null, binaryMime);
 
       React.useEffect(() => {
-        fileKeyRef.current = fileText.status === 'ready' ? fileText.absolutePath : null;
-        if (selectedPath != null && fileText.status === 'ready') {
+        fileKeyRef.current = selectedPath != null && fileStatus === 'ready' ? selectedPath : null;
+        if (selectedPath != null && fileStatus === 'ready') {
           const type = detectFileType(selectedName);
           setTypeId(type.id);
           if (type.binary === true) {
@@ -1061,31 +1505,57 @@ window.__ModuleLoader__.load({
           setSavedText(null);
         }
         setSaveError(null);
-      }, [fileText.status, fileText.text, fileText.absolutePath, selectedPath]);
+      }, [fileStatus, fileText.text, fileText.absolutePath, selectedPath]);
 
       const dirty = draft !== null && draft !== savedText;
 
       const onSave = () => {
-        if (!dirty || saving) return;
-        const targetPath = fileText.absolutePath;
+        if (!dirty || saving || selectedPath == null) return;
+        const targetPath = selectedPath;
         const content = draft;
         setSaving(true);
         setSaveError(null);
-        saveFile(sessionId, targetPath, content)
+        saveFile(targetPath, content)
           .then(() => { if (fileKeyRef.current === targetPath) setSavedText(content); })
-          .catch((error) => { if (fileKeyRef.current === targetPath) setSaveError((error && error.message) || String(error)); })
+          .catch((error) => { if (fileKeyRef.current === targetPath) setSaveError(errorText(error)); })
           .finally(() => { setSaving(false); });
+      };
+
+      const openFile = (path) => {
+        setSelectedPath(path);
+        setView('files');
+      };
+
+      const openBook = (book) => {
+        setCwd(parentDir(book.path));
+        setSelectedPath(book.path);
+        setView('files');
+      };
+
+      const saveDirectories = async (next) => {
+        const result = await apiJson('/api/library/settings', {
+          method: 'PUT',
+          body: { directories: next },
+        });
+        const updated = Array.isArray(result.directories) ? result.directories : [];
+        settings.replaceDirectories(updated);
+        return updated;
       };
 
       const fileType = fileTypeFor(typeId);
 
       let body;
-      if (selectedPath == null) {
+      if (view === 'books') {
+        body = cwd == null
+          ? h('div', { className: 'ce-empty' }, t('directories.emptyHint'))
+          : h(BooksGallery, { cwd, t, onOpen: openBook });
+      } else if (selectedPath == null) {
         body = h('div', { className: 'ce-empty' }, t('view.empty'));
-      } else if (fileText.status === 'loading') {
+      } else if (fileStatus === 'loading') {
         body = h('div', { className: 'ce-status' }, t('view.loading'));
-      } else if (fileText.status === 'error') {
-        body = h('div', { className: 'ce-status ce-status-error' }, t('view.error'));
+      } else if (fileStatus === 'error') {
+        body = h('div', { className: 'ce-status ce-status-error' },
+          t('view.error') + (fileText.error ? ': ' + fileText.error : ''));
       } else if (isBinary) {
         if (objectUrl == null) {
           body = h('div', { className: 'ce-status' }, t('view.loading'));
@@ -1111,20 +1581,99 @@ window.__ModuleLoader__.load({
           h('article', { className: 'ce-doc' }, previewNodes));
       }
 
+      const header = h('div', { className: 'ce-header' },
+        h('div', { className: 'ce-title' }, t('view.title')),
+        h('div', { className: 'ce-mode-toggle', role: 'tablist' },
+          h('button', {
+            type: 'button', role: 'tab', 'aria-selected': view === 'files',
+            className: 'ce-mode-btn' + (view === 'files' ? ' ce-mode-active' : ''),
+            onClick: () => setView('files'),
+          }, t('views.files')),
+          h('button', {
+            type: 'button', role: 'tab', 'aria-selected': view === 'books',
+            className: 'ce-mode-btn' + (view === 'books' ? ' ce-mode-active' : ''),
+            onClick: () => setView('books'),
+          }, t('views.books'))),
+        h('div', { className: 'ce-controls' },
+          h('button', {
+            type: 'button', className: 'ce-btn', onClick: () => setDirectoriesOpen(true),
+          }, t('directories.label'))));
+
+      const fileBar = view === 'files' && selectedPath != null
+        ? h('div', { className: 'ce-filebar' },
+            h('div', { className: 'ce-title' }, selectedName),
+            h('div', { className: 'ce-controls' },
+              h('div', { className: 'ce-mode-toggle', role: 'tablist' },
+                h('button', {
+                  type: 'button', role: 'tab', disabled: isBinary,
+                  title: isBinary ? t('mode.editDisabled') : undefined,
+                  'aria-selected': mode === 'edit',
+                  className: 'ce-mode-btn' + (mode === 'edit' ? ' ce-mode-active' : ''),
+                  onClick: () => { setMode('edit'); },
+                }, t('mode.edit')),
+                h('button', {
+                  type: 'button', role: 'tab', 'aria-selected': mode === 'preview',
+                  className: 'ce-mode-btn' + (mode === 'preview' ? ' ce-mode-active' : ''),
+                  onClick: () => { setMode('preview'); },
+                }, t('mode.preview'))),
+              h('span', { className: 'ce-type-label', title: fileType.label }, fileType.label),
+              h('button', {
+                type: 'button', className: 'ce-save',
+                disabled: isBinary || !dirty || saving,
+                onClick: onSave,
+              }, saving ? t('save.saving') : t('save.label'))))
+        : null;
+
+      let content;
+      if (settings.status === 'loading') {
+        content = h('div', { className: 'ce-status' }, t('view.loading'));
+      } else if (settings.status === 'error') {
+        content = h('div', null,
+          h('div', { className: 'ce-status ce-status-error' },
+            t('directories.loadFailed') + (settings.error ? ': ' + settings.error : '')),
+          h('div', { className: 'ce-empty-actions' },
+            h('button', { type: 'button', className: 'ce-btn', onClick: settings.reload },
+              t('directories.retry'))));
+      } else if (settings.directories.length === 0) {
+        content = h('div', { className: 'ce-empty' },
+          h('div', null, t('directories.empty')),
+          h('div', null, t('directories.emptyHint')),
+          h('div', { className: 'ce-empty-actions' },
+            h('button', {
+              type: 'button', className: 'ce-btn ce-btn-primary',
+              onClick: () => setDirectoriesOpen(true),
+            }, t('directories.add'))));
+      } else {
+        content = h('div', { className: 'ce-main' },
+          h('div', { className: 'ce-content' },
+            fileBar,
+            view === 'files' && saveError != null
+              ? h('div', { className: 'ce-save-error' }, saveError)
+              : null,
+            body),
+          h(DirectoryBrowser, {
+            directories: settings.directories,
+            cwd,
+            onNavigate: setCwd,
+            selectedPath,
+            onSelectFile: openFile,
+            t,
+          }));
+      }
+
       return h('div', { className: 'ce-view', 'data-dsh-library': '' },
         h('style', null, CSS),
-        h('div', { className: 'ce-header' },
-          h('div', { className: 'ce-title' }, selectedName == null ? t('view.title') : selectedName),
-          h('div', { className: 'ce-controls' },
-            h('div', { className: 'ce-mode-toggle', role: 'tablist' },
-              h('button', { type: 'button', role: 'tab', disabled: isBinary, title: isBinary ? t('mode.editDisabled') : undefined, 'aria-selected': mode === 'edit', className: 'ce-mode-btn' + (mode === 'edit' ? ' ce-mode-active' : ''), onClick: () => { setMode('edit'); } }, t('mode.edit')),
-              h('button', { type: 'button', role: 'tab', 'aria-selected': mode === 'preview', className: 'ce-mode-btn' + (mode === 'preview' ? ' ce-mode-active' : ''), onClick: () => { setMode('preview'); } }, t('mode.preview'))),
-            h('span', { className: 'ce-type-label', title: fileType.label }, fileType.label),
-            h('button', { type: 'button', className: 'ce-save', disabled: isBinary || !dirty || saving, onClick: onSave }, saving ? t('save.saving') : t('save.label')))),
-        saveError == null ? null : h('div', { className: 'ce-save-error' }, saveError),
-        h('div', { className: 'ce-main' },
-          h('div', { className: 'ce-content' }, body),
-          h(FileTree, { sessionId, t, selectedPath, onSelect: setSelectedPath })));
+        header,
+        content,
+        directoriesOpen
+          ? h(SettingsModal, {
+              directories: settings.directories,
+              onSave: saveDirectories,
+              onBrowse: pickHostDirectory,
+              onClose: () => setDirectoriesOpen(false),
+              t,
+            })
+          : null);
     }
 
     // Error boundary: a render/effect error must not blank the whole view.
@@ -1150,17 +1699,16 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'locale', 'remote', 'remote.workspaceFiles', 'remote.terminal', 'sidebarRight'],
+      inject: ['slots', 'locale', 'uiWorkspace'],
       apply(ctx) {
-        remote = ctx.remote;
-        sidebarRight = ctx.sidebarRight;
+        uiWorkspace = ctx.uiWorkspace;
         const t = ctx.locale.bind(NS);
 
         ctx.effect(() => ctx.locale.register(NS, {
           en: {
             'view.label': 'Library',
             'view.title': 'Library',
-            'view.empty': 'Select a file in the tree on the right.',
+            'view.empty': "Select a file from the list on the right.",
             'view.loading': 'Loading…',
             'view.error': 'Could not read this file.',
             'view.dirError': 'Could not list this folder.',
@@ -1178,11 +1726,41 @@ window.__ModuleLoader__.load({
             'type.label': 'File type',
             'save.label': 'Save',
             'save.saving': 'Saving…',
+            'views.files': "Files",
+            'views.books': "Books",
+            'directories.label': "Directories",
+            'directories.title': "Library directories",
+            'directories.hint': "Files and PDF books in these directories are available here. Only listed directories can be opened.",
+            'directories.empty': "No directories yet.",
+            'directories.emptyHint': "Add a directory to start browsing its files and PDF books.",
+            'directories.add': "Add directory",
+            'directories.browse': "Browse…",
+            'directories.placeholder': "/absolute/path/to/directory",
+            'directories.remove': "Remove",
+            'directories.close': "Close",
+            'directories.done': "Done",
+            'directories.alreadyAdded': "That directory is already in the library.",
+            'directories.pickFailed': "Could not open the directory picker.",
+            'directories.loadFailed': "Could not load the library directories.",
+            'directories.retry': "Retry",
+            'tree.locations': "Library directories",
+            'tree.up': "Up",
+            'tree.refresh': "Refresh",
+            'books.title': "Books",
+            'books.search': "Search books…",
+            'books.recursive': "Include subfolders",
+            'books.count': "Books: {count}",
+            'books.matchCount': "Matches: {count} of {total}",
+            'books.empty': "No PDF books in this folder.",
+            'books.noMatch': "No books match your search.",
+            'books.truncated': "Showing the first {count} books.",
+            'books.open': "Open book",
+            'books.scanError': "Could not scan this folder for PDFs.",
           },
           es: {
             'view.label': 'Library',
             'view.title': 'Library',
-            'view.empty': 'Selecciona un archivo en el árbol de la derecha.',
+            'view.empty': "Selecciona un archivo de la lista de la derecha.",
             'view.loading': 'Cargando…',
             'view.error': 'No se pudo leer este archivo.',
             'view.dirError': 'No se pudo listar esta carpeta.',
@@ -1200,11 +1778,41 @@ window.__ModuleLoader__.load({
             'type.label': 'Tipo de archivo',
             'save.label': 'Guardar',
             'save.saving': 'Guardando…',
+            'views.files': "Archivos",
+            'views.books': "Libros",
+            'directories.label': "Directorios",
+            'directories.title': "Directorios de la biblioteca",
+            'directories.hint': "Los archivos y libros PDF de estos directorios están disponibles aquí. Solo se pueden abrir los directorios de la lista.",
+            'directories.empty': "Aún no hay directorios.",
+            'directories.emptyHint': "Añade un directorio para explorar sus archivos y libros PDF.",
+            'directories.add': "Añadir directorio",
+            'directories.browse': "Examinar…",
+            'directories.placeholder': "/ruta/absoluta/al/directorio",
+            'directories.remove': "Quitar",
+            'directories.close': "Cerrar",
+            'directories.done': "Listo",
+            'directories.alreadyAdded': "Ese directorio ya está en la biblioteca.",
+            'directories.pickFailed': "No se pudo abrir el selector de directorios.",
+            'directories.loadFailed': "No se pudieron cargar los directorios de la biblioteca.",
+            'directories.retry': "Reintentar",
+            'tree.locations': "Directorios de la biblioteca",
+            'tree.up': "Subir",
+            'tree.refresh': "Actualizar",
+            'books.title': "Libros",
+            'books.search': "Buscar libros…",
+            'books.recursive': "Incluir subcarpetas",
+            'books.count': "Libros: {count}",
+            'books.matchCount': "Coincidencias: {count} de {total}",
+            'books.empty': "No hay libros PDF en esta carpeta.",
+            'books.noMatch': "Ningún libro coincide con la búsqueda.",
+            'books.truncated': "Se muestran los primeros {count} libros.",
+            'books.open': "Abrir libro",
+            'books.scanError': "No se pudo explorar esta carpeta en busca de PDF.",
           },
           zh: {
             'view.label': 'Library',
             'view.title': 'Library',
-            'view.empty': '在右侧的文件树中选择一个文件。',
+            'view.empty': "从右侧列表中选择一个文件。",
             'view.loading': '加载中…',
             'view.error': '无法读取此文件。',
             'view.dirError': '无法列出此文件夹。',
@@ -1222,11 +1830,41 @@ window.__ModuleLoader__.load({
             'type.label': '文件类型',
             'save.label': '保存',
             'save.saving': '保存中…',
+            'views.files': "文件",
+            'views.books': "书籍",
+            'directories.label': "目录",
+            'directories.title': "资料库目录",
+            'directories.hint': "这些目录中的文件和 PDF 书籍可在此访问。仅可打开列表中的目录。",
+            'directories.empty': "尚未添加目录。",
+            'directories.emptyHint': "添加目录以浏览其中的文件和 PDF 书籍。",
+            'directories.add': "添加目录",
+            'directories.browse': "浏览…",
+            'directories.placeholder': "/绝对/路径/到/目录",
+            'directories.remove': "移除",
+            'directories.close': "关闭",
+            'directories.done': "完成",
+            'directories.alreadyAdded': "该目录已在资料库中。",
+            'directories.pickFailed': "无法打开目录选择器。",
+            'directories.loadFailed': "无法加载资料库目录。",
+            'directories.retry': "重试",
+            'tree.locations': "资料库目录",
+            'tree.up': "上一级",
+            'tree.refresh': "刷新",
+            'books.title': "书籍",
+            'books.search': "搜索书籍…",
+            'books.recursive': "包含子文件夹",
+            'books.count': "书籍：{count}",
+            'books.matchCount': "匹配：{count} / {total}",
+            'books.empty': "此文件夹中没有 PDF 书籍。",
+            'books.noMatch': "没有与搜索匹配的书籍。",
+            'books.truncated': "仅显示前 {count} 本书。",
+            'books.open': "打开书籍",
+            'books.scanError': "无法在此文件夹中扫描 PDF。",
           },
           ja: {
             'view.label': 'Library',
             'view.title': 'Library',
-            'view.empty': '右側のファイルツリーでファイルを選択してください。',
+            'view.empty': "右側の一覧からファイルを選択してください。",
             'view.loading': '読み込み中…',
             'view.error': 'このファイルを読み込めませんでした。',
             'view.dirError': 'このフォルダーを一覧表示できませんでした。',
@@ -1244,11 +1882,41 @@ window.__ModuleLoader__.load({
             'type.label': 'ファイルの種類',
             'save.label': '保存',
             'save.saving': '保存中…',
+            'views.files': "ファイル",
+            'views.books': "書籍",
+            'directories.label': "ディレクトリ",
+            'directories.title': "ライブラリのディレクトリ",
+            'directories.hint': "これらのディレクトリ内のファイルと PDF 書籍をここで利用できます。一覧にあるディレクトリのみ開けます。",
+            'directories.empty': "ディレクトリはまだありません。",
+            'directories.emptyHint': "ディレクトリを追加して、ファイルや PDF 書籍を閲覧しましょう。",
+            'directories.add': "ディレクトリを追加",
+            'directories.browse': "参照…",
+            'directories.placeholder': "/ディレクトリへの絶対パス",
+            'directories.remove': "削除",
+            'directories.close': "閉じる",
+            'directories.done': "完了",
+            'directories.alreadyAdded': "そのディレクトリはすでにライブラリにあります。",
+            'directories.pickFailed': "ディレクトリ選択を開けませんでした。",
+            'directories.loadFailed': "ライブラリのディレクトリを読み込めませんでした。",
+            'directories.retry': "再試行",
+            'tree.locations': "ライブラリのディレクトリ",
+            'tree.up': "上へ",
+            'tree.refresh': "更新",
+            'books.title': "書籍",
+            'books.search': "書籍を検索…",
+            'books.recursive': "サブフォルダーを含める",
+            'books.count': "書籍：{count}",
+            'books.matchCount': "一致：{count} / {total}",
+            'books.empty': "このフォルダーに PDF 書籍はありません。",
+            'books.noMatch': "検索に一致する書籍はありません。",
+            'books.truncated': "最初の {count} 冊のみ表示しています。",
+            'books.open': "書籍を開く",
+            'books.scanError': "このフォルダーの PDF をスキャンできませんでした。",
           },
           fr: {
             'view.label': 'Library',
             'view.title': 'Library',
-            'view.empty': "Sélectionnez un fichier dans l'arborescence à droite.",
+            'view.empty': "Sélectionnez un fichier dans la liste à droite.",
             'view.loading': 'Chargement…',
             'view.error': 'Impossible de lire ce fichier.',
             'view.dirError': 'Impossible de lister ce dossier.',
@@ -1266,11 +1934,41 @@ window.__ModuleLoader__.load({
             'type.label': 'Type de fichier',
             'save.label': 'Enregistrer',
             'save.saving': 'Enregistrement…',
+            'views.files': "Fichiers",
+            'views.books': "Livres",
+            'directories.label': "Dossiers",
+            'directories.title': "Dossiers de la bibliothèque",
+            'directories.hint': "Les fichiers et les livres PDF de ces dossiers sont disponibles ici. Seuls les dossiers listés peuvent être ouverts.",
+            'directories.empty': "Aucun dossier pour l'instant.",
+            'directories.emptyHint': "Ajoutez un dossier pour parcourir ses fichiers et ses livres PDF.",
+            'directories.add': "Ajouter un dossier",
+            'directories.browse': "Parcourir…",
+            'directories.placeholder': "/chemin/absolu/vers/le/dossier",
+            'directories.remove': "Retirer",
+            'directories.close': "Fermer",
+            'directories.done': "Terminé",
+            'directories.alreadyAdded': "Ce dossier est déjà dans la bibliothèque.",
+            'directories.pickFailed': "Impossible d'ouvrir le sélecteur de dossier.",
+            'directories.loadFailed': "Impossible de charger les dossiers de la bibliothèque.",
+            'directories.retry': "Réessayer",
+            'tree.locations': "Dossiers de la bibliothèque",
+            'tree.up': "Monter",
+            'tree.refresh': "Actualiser",
+            'books.title': "Livres",
+            'books.search': "Rechercher des livres…",
+            'books.recursive': "Inclure les sous-dossiers",
+            'books.count': "Livres : {count}",
+            'books.matchCount': "Correspondances : {count} sur {total}",
+            'books.empty': "Aucun livre PDF dans ce dossier.",
+            'books.noMatch': "Aucun livre ne correspond à la recherche.",
+            'books.truncated': "Affichage des {count} premiers livres.",
+            'books.open': "Ouvrir le livre",
+            'books.scanError': "Impossible d'analyser ce dossier pour les PDF.",
           },
           de: {
             'view.label': 'Library',
             'view.title': 'Library',
-            'view.empty': 'Wählen Sie rechts im Dateibaum eine Datei aus.',
+            'view.empty': "Wählen Sie eine Datei aus der Liste rechts aus.",
             'view.loading': 'Wird geladen…',
             'view.error': 'Diese Datei konnte nicht gelesen werden.',
             'view.dirError': 'Dieser Ordner konnte nicht aufgelistet werden.',
@@ -1288,11 +1986,41 @@ window.__ModuleLoader__.load({
             'type.label': 'Dateityp',
             'save.label': 'Speichern',
             'save.saving': 'Wird gespeichert…',
+            'views.files': "Dateien",
+            'views.books': "Bücher",
+            'directories.label': "Verzeichnisse",
+            'directories.title': "Bibliotheksverzeichnisse",
+            'directories.hint': "Dateien und PDF-Bücher in diesen Verzeichnissen sind hier verfügbar. Nur aufgelistete Verzeichnisse können geöffnet werden.",
+            'directories.empty': "Noch keine Verzeichnisse.",
+            'directories.emptyHint': "Fügen Sie ein Verzeichnis hinzu, um seine Dateien und PDF-Bücher zu durchsuchen.",
+            'directories.add': "Verzeichnis hinzufügen",
+            'directories.browse': "Durchsuchen…",
+            'directories.placeholder': "/absoluter/Pfad/zum/Verzeichnis",
+            'directories.remove': "Entfernen",
+            'directories.close': "Schließen",
+            'directories.done': "Fertig",
+            'directories.alreadyAdded': "Dieses Verzeichnis ist bereits in der Bibliothek.",
+            'directories.pickFailed': "Der Verzeichnisauswahl-Dialog konnte nicht geöffnet werden.",
+            'directories.loadFailed': "Die Bibliotheksverzeichnisse konnten nicht geladen werden.",
+            'directories.retry': "Erneut versuchen",
+            'tree.locations': "Bibliotheksverzeichnisse",
+            'tree.up': "Übergeordnet",
+            'tree.refresh': "Aktualisieren",
+            'books.title': "Bücher",
+            'books.search': "Bücher suchen…",
+            'books.recursive': "Unterordner einschließen",
+            'books.count': "Bücher: {count}",
+            'books.matchCount': "Treffer: {count} von {total}",
+            'books.empty': "Keine PDF-Bücher in diesem Ordner.",
+            'books.noMatch': "Keine Bücher entsprechen der Suche.",
+            'books.truncated': "Die ersten {count} Bücher werden angezeigt.",
+            'books.open': "Buch öffnen",
+            'books.scanError': "Dieser Ordner konnte nicht nach PDFs durchsucht werden.",
           },
           ru: {
             'view.label': 'Library',
             'view.title': 'Library',
-            'view.empty': 'Выберите файл в дереве справа.',
+            'view.empty': "Выберите файл в списке справа.",
             'view.loading': 'Загрузка…',
             'view.error': 'Не удалось прочитать этот файл.',
             'view.dirError': 'Не удалось показать содержимое этой папки.',
@@ -1310,11 +2038,41 @@ window.__ModuleLoader__.load({
             'type.label': 'Тип файла',
             'save.label': 'Сохранить',
             'save.saving': 'Сохранение…',
+            'views.files': "Файлы",
+            'views.books': "Книги",
+            'directories.label': "Каталоги",
+            'directories.title': "Каталоги библиотеки",
+            'directories.hint': "Файлы и PDF-книги из этих каталогов доступны здесь. Открывать можно только перечисленные каталоги.",
+            'directories.empty': "Каталогов пока нет.",
+            'directories.emptyHint': "Добавьте каталог, чтобы просматривать его файлы и PDF-книги.",
+            'directories.add': "Добавить каталог",
+            'directories.browse': "Обзор…",
+            'directories.placeholder': "/абсолютный/путь/к/каталогу",
+            'directories.remove': "Удалить",
+            'directories.close': "Закрыть",
+            'directories.done': "Готово",
+            'directories.alreadyAdded': "Этот каталог уже добавлен в библиотеку.",
+            'directories.pickFailed': "Не удалось открыть выбор каталога.",
+            'directories.loadFailed': "Не удалось загрузить каталоги библиотеки.",
+            'directories.retry': "Повторить",
+            'tree.locations': "Каталоги библиотеки",
+            'tree.up': "Вверх",
+            'tree.refresh': "Обновить",
+            'books.title': "Книги",
+            'books.search': "Поиск книг…",
+            'books.recursive': "Включая подпапки",
+            'books.count': "Книги: {count}",
+            'books.matchCount': "Совпадения: {count} из {total}",
+            'books.empty': "В этой папке нет PDF-книг.",
+            'books.noMatch': "Нет книг, соответствующих запросу.",
+            'books.truncated': "Показаны первые {count} книг.",
+            'books.open': "Открыть книгу",
+            'books.scanError': "Не удалось просканировать эту папку на наличие PDF.",
           },
           pt: {
             'view.label': 'Library',
             'view.title': 'Library',
-            'view.empty': 'Selecione um arquivo na árvore à direita.',
+            'view.empty': "Selecione um arquivo na lista à direita.",
             'view.loading': 'Carregando…',
             'view.error': 'Não foi possível ler este arquivo.',
             'view.dirError': 'Não foi possível listar esta pasta.',
@@ -1332,6 +2090,36 @@ window.__ModuleLoader__.load({
             'type.label': 'Tipo de arquivo',
             'save.label': 'Salvar',
             'save.saving': 'Salvando…',
+            'views.files': "Arquivos",
+            'views.books': "Livros",
+            'directories.label': "Diretórios",
+            'directories.title': "Diretórios da biblioteca",
+            'directories.hint': "Arquivos e livros PDF nestes diretórios ficam disponíveis aqui. Somente os diretórios listados podem ser abertos.",
+            'directories.empty': "Ainda não há diretórios.",
+            'directories.emptyHint': "Adicione um diretório para navegar por seus arquivos e livros PDF.",
+            'directories.add': "Adicionar diretório",
+            'directories.browse': "Procurar…",
+            'directories.placeholder': "/caminho/absoluto/do/diretório",
+            'directories.remove': "Remover",
+            'directories.close': "Fechar",
+            'directories.done': "Concluir",
+            'directories.alreadyAdded': "Esse diretório já está na biblioteca.",
+            'directories.pickFailed': "Não foi possível abrir o seletor de diretórios.",
+            'directories.loadFailed': "Não foi possível carregar os diretórios da biblioteca.",
+            'directories.retry': "Tentar novamente",
+            'tree.locations': "Diretórios da biblioteca",
+            'tree.up': "Subir",
+            'tree.refresh': "Atualizar",
+            'books.title': "Livros",
+            'books.search': "Pesquisar livros…",
+            'books.recursive': "Incluir subpastas",
+            'books.count': "Livros: {count}",
+            'books.matchCount': "Correspondências: {count} de {total}",
+            'books.empty': "Não há livros PDF nesta pasta.",
+            'books.noMatch': "Nenhum livro corresponde à pesquisa.",
+            'books.truncated': "Mostrando os primeiros {count} livros.",
+            'books.open': "Abrir livro",
+            'books.scanError': "Não foi possível procurar PDFs nesta pasta.",
           },
         }), 'dsh-library: dictionaries');
 

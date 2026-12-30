@@ -2,113 +2,188 @@
 
 ## Overview
 
-dsh-library is a DSH **bundle**: a package whose `package.json` declares
-`dsh.bundle.patch` and `dsh.client`. It has a trivial Host half and a
-self-contained browser half.
+`dsh-library` is a DSH **bundle**: a package whose `package.json` declares
+`dsh.bundle.patch` and `dsh.client`. It has a Host half that owns the mounted
+library directories and a static browser half that renders the Library panel.
 
 ```
-browser (client.js)                      Host process
-┌─────────────────────────────┐          ┌────────────────────────┐
-│ sidebar.panellist "library" │          │ workspaceFiles Remote   (read) │
-│ main "library"              │          │ terminal Remote  (list+write) │
-│   LibraryPage (React)       │── read ─▶│                               │
-│   ├─ useCurrentSession      │          └───────────────────────────────┘
-│   ├─ FileTree (shell ls)    │
-│   ├─ useFileText            │
-│   ├─ useObjectUrl (binary)  │
-│   └─ saveFile               │
-└─────────────────────────────┘
+browser (client.js)                          Host process (index.js + host/)
+┌──────────────────────────────┐             ┌──────────────────────────────────┐
+│ sidebar.panellist "library" │             │ /api/library (webServer route)    │
+│ main "library"               │             │  settings  list  books  file      │
+│   LibraryPage (React)        │── fetch ───▶│  vendor/pdfjs/*                   │
+│   ├─ SettingsModal           │             │ host/files.js  host/paths.js      │
+│   ├─ DirectoryBrowser        │             │ host/settings.js → DSH storage    │
+│   ├─ useFileContent          │             │   (KV unit "library")             │
+│   ├─ BooksGallery/BookCard   │             │ vendor/pdfjs (PDF.js 6.3.289)     │
+│   └─ ZoomImage               │             └──────────────────────────────────┘
+└──────────────────────────────┘
+        │ dynamic import /api/library/vendor/pdfjs/pdf.min.mjs
+        └──────────────────────────────────────────────────────────────▶ PDF cover
 ```
 
-## Components (all in `client.js`)
+## Host components
 
-1. **`FILE_TYPES` registry** — the extension point for renderers. Each entry:
-   `{ id, label, match(name) }`, plus `render(text)` for text types or
-   `binary: true` + `kind` for binary types (PDF, images). `detectFileType(name)`
-   picks the first matching entry; the UI shows the detected type as a label.
-   `binaryMimeFor(type, name)` maps a binary type + filename to a MIME type.
-2. **`useCurrentSession()`** — reads the on-screen Session via
-   `ctx.sidebarRight.mounted`, with a `useSessions` fallback to the first listed
-   session (the panel is root-scoped, so it has no `sessionId` prop of its own).
-3. **`FileTree(sessionId, selectedPath, onSelect)`** — the panel's right-bar
-   file explorer. Lists the current directory via a **persistent terminal shell**
-   (`ls -1p --color=never`) so it can browse any folder, with `↑`/`⌂`
-   navigation; clicking a file calls `onSelect(absolutePath)`. On mount it
-   resolves `$HOME`, then restores the last directory from
-   `readLastCwd()` (browser `localStorage`) and persists every change via
-   `writeLastCwd()`; a `restoredRef` limits the home-directory fallback to a
-   stale remembered path.
-4. **`useFileText(sessionId, path)`** — reads a file's bytes via
-   `remote.workspaceFiles.readBytes`, decodes UTF-8, and returns
-   `{ status, text, data, absolutePath }`. `text` feeds text renderers; `data`
-   (the raw byte buffer) feeds binary previews. `absolutePath` is the value used
-   on save (robust against cwd differences).
-5. **`useObjectUrl(data, mime)`** — for a binary file, wraps the raw bytes in a
-   `Blob(mime)` and returns a `URL.createObjectURL` handle. The effect revokes
-   the URL when the file changes or the component unmounts.
-6. **`saveFile(sessionId, absolutePath, content)`** — writes via the terminal
-   controller. Content is base64-encoded and chunked (PTY line limit), piped
-   into `base64 -d > <path>`, and a trailing sentinel carries the exit status so
-   failures are detected. Never called for binary files.
-7. **`LibraryPage`** — the React component registered into the root-scoped
-   `main` slot (key `library`), addressed by the `sidebar.panellist` entry.
-   Owns editor state (`draft`, `savedText`, `mode`, `typeId`, `saving`,
-   `saveError`) and renders the header (title, mode toggle, file-type label,
-   Save button) and the body (textarea, rendered text preview, PDF iframe, or
-   image). When the detected type is binary, it forces Preview mode and disables
-   the Edit and Save buttons.
+### `index.js`
+
+Exports `inject = ['storage', 'webServer']` and `apply(ctx)`. It:
+
+1. creates a settings store over the DSH JSON storage backend;
+2. resolves the vendored PDF.js directory;
+3. registers the `/api/library` prefix route with `ctx.webServer.register`;
+4. closes the storage unit when the plugin disposes.
+
+### `host/paths.js`
+
+- `expandHome` / `normalizeAbsolute` — support `~` and absolute paths.
+- `normalizeDirectories` — validates a client directory list (array of
+  absolute paths, at most 32, deduplicated, path length capped).
+- `sanitizeStoredDirectories` — drops malformed values on read.
+- `isWithinOrEqual` — mount containment with a separator-aware prefix check.
+
+### `host/files.js`
+
+All filesystem logic, with no HTTP knowledge:
+
+| Function | Behavior |
+|---|---|
+| `resolveMountPath` | Chooses the most specific mount, requires real-path containment, and rejects every symbolic-link segment below the mount in the requested path. The mount path itself may be a link. |
+| `listDirectory` | Returns one level of direct children (dirs before files). Hidden names, `EXCLUDED_DIRECTORIES`, and symlinks are skipped; caps at 2000 and reports `truncated`. |
+| `scanBooks` | BFS below a directory with a recursive flag, depth cap 12, 2000-book cap, and 20,000-entry scan cap. Finds `.pdf` files (case-insensitive) and returns `{ path, name, title, size, mtimeMs, relativePath }`, sorted by relative path. |
+| `readLibraryFile` | Reads a regular file with a 64 MiB limit and a safe content type (PDF/image, plain text for known text extensions, octets otherwise). |
+| `writeLibraryFile` | Refuses PDFs/images and non-files, verifies the 16 MiB limit, then atomically writes (same-directory temp + rename, preserving the file mode). |
+| `contentTypeFor` | Maps preview/text types. |
+| `MAX_*`, `EXCLUDED_DIRECTORIES` | Documented caps and exclusions shared with tests. |
+
+### `host/settings.js`
+
+The `library` KV unit has table `settings`. `settings.directories` is a
+string array of absolute paths. `putSettings` validates that each path exists
+and is a directory. The store opens the JSON backend lazily; a failed open can
+be retried.
+
+### `host/routes.js`
+
+The same-origin prefix route `/api/library`:
+
+| Method | Path | Result |
+|---|---|---|
+| `GET` | `/api/library/settings` | `{ directories: string[] }` |
+| `PUT` | `/api/library/settings` | body `{ directories: string[] }` → `{ ok, directories }` |
+| `GET` | `/api/library/list?path=<abs>` | `{ path, entries: [{ name, path, kind }], truncated }` |
+| `GET` | `/api/library/books?path=<abs>&recursive=0\|1` | `{ path, books: [{ path, name, title, size, mtimeMs, relativePath }], truncated }` |
+| `GET` | `/api/library/file?path=<abs>` | raw bytes with content type |
+| `PUT` | `/api/library/file?path=<abs>` | body `{ content: string }` → `{ ok, path, size }` |
+| `GET` | `/api/library/vendor/pdfjs/<asset>` | raw PDF.js asset |
+
+Errors are JSON `{ error }` with 400/403/404/405/413/500. Request bodies are
+capped (1 MiB for settings, 20 MiB for file writes). `host/vendor.js` ensures
+vendor asset paths contain no `..`, empty, or backslash segments and remain
+under the vendor root.
+
+### `host/vendor.js`
+
+Reads only files below `vendor/pdfjs/`. It rejects traversal attempts and
+serves module JavaScript, wasm, cmap, font, and text content types.
+
+## Client components (all in `client.js`)
+
+- **`FILE_TYPES` / `detectFileType` / `binaryMimeFor`** — renderer registry.
+  Markdown, JSON, CSV, XML, and plain text have `render(text)`. PDF and image
+  entries set `binary: true` + `kind`; they render from bytes and disable
+  editing/saving.
+- **`useLibrarySettings`** — loads `/api/library/settings`; exposes status,
+  directories, `reload`, and `replaceDirectories`.
+- **`useDirectory` / `useBooks`** — abortable fetches for the current directory
+  listing and PDF book scan, with a `reload` nonce.
+- **`useFileContent(path, binary)`** — fetches `/api/library/file`; decodes
+  UTF-8 only for text types. Returns `{ status, text, data, absolutePath,
+  error }`.
+- **`useObjectUrl`** — creates/revokes a Blob URL for PDF and image previews.
+- **`SettingsModal`** — manages the mounted directories: list, remove, typed
+  path + **Add**, or **Browse…** through `uiWorkspace.pickDirectory()`. Saves
+  through `PUT /api/library/settings`.
+- **`DirectoryBrowser`** — the foldable right sidebar: location list (mounts),
+  Up, refresh, current path, and one directory level of folders/files. It owns
+  no navigation state; `LibraryPage` owns `cwd`.
+- **`BooksGallery` / `BookCard`** — the **Books** view. It lists PDFs under
+  `cwd`, filters client-side by title/relative path, and lazily renders covers.
+- **PDF cover engine** — `loadPdfjs()` dynamically imports
+  `/api/library/vendor/pdfjs/pdf.min.mjs`; `renderBookCover` fetches the book
+  bytes, opens page 1 with PDF.js, renders it to a canvas, and returns a JPEG
+  data URL. A 2-slot queue limits concurrent renders; a 300-entry insertion-
+  ordered Map caches covers by path + size + mtime. `IntersectionObserver`
+  starts rendering only when a card approaches the viewport. Failures leave a
+  styled placeholder.
+- **`LibraryPage`** — owns `view` (`files`/`books`), `cwd`, `selectedPath`,
+  the settings dialog state, and the text draft/mode/saving state. It keeps
+  `cwd` inside the mounted directories, restores `dsh-library.lastCwd`, clears
+  selection when a mount is removed, and opens a book from the gallery by
+  switching to the file view.
+- **`LibraryBoundary`** — error boundary; a render error shows a message
+  instead of blanking the panel.
+- **`ZoomImage`** — image preview with bounded zoom/pan.
+- **Locales** — all visible text uses `t(...)`, with 8 dictionaries in
+  `client.js` and translated metadata in `locale/*.json`.
 
 ## Data flow
 
 ```
-FileTree: click a file (absolute path)
-   └─▶ LibraryPage sets selectedPath
-        └─▶ useFileText readBytes  →  { text, data, absolutePath }
-             ├─ binary (PDF/image): useObjectUrl(data, mime) → <iframe>/<img src=blobUrl>
-             │                      Edit/Save disabled, mode forced to Preview
-             └─ text:              LibraryPage draft = text
-                                    ├─ Edit:    <textarea> edits draft
-                                    ├─ Preview: FILE_TYPES[typeId].render(draft)
-                                    └─ Save:    saveFile(absolutePath, draft) via terminal
+Settings load (GET /settings)
+  └─ directories → cwd restored under a mount → DirectoryBrowser + BooksGallery
+
+File open (click a file, or a book card)
+  └─ useFileContent GET /file
+       ├─ text: draft/savedText, Edit textarea, Preview renderer
+       │        Save → PUT /file (JSON {content})
+       └─ binary: Blob URL → <iframe> (PDF) or ZoomImage; Edit/Save disabled
+
+Books view
+  └─ useBooks GET /books?path=<cwd>&recursive=<0|1>
+       └─ BookCard visible → loadBookCover (queue + cache)
+            └─ fetch bytes → dynamic import PDF.js → page 1 canvas → data URL
 ```
 
 ## DSH APIs used
 
 | API | Use |
 |---|---|
-| `sidebar.panellist` slot | Registers the left-sidebar panel icon (id `library`, order 5). |
-| `main` slot | Registers the panel page (key `library`). |
-| `ctx.remote.workspaceFiles.readBytes(sessionId, path, {}, signal)` | Read a file (absolute or workspace-relative). |
-| `ctx.remote.terminal.create/attach/close` | List folders (shell `ls`) and save files. |
-| `ctx.sidebarRight.mounted` | The on-screen session (fallback: `useSessions`). |
-| `ctx.locale.register` / slot `locale` | Localized labels + `t`. |
+| `ctx.storage.backend.get('json').kv.open(...)` | Persist mounted directories. |
+| `ctx.webServer.register({ kind: 'prefix', path: '/api/library', ... })` | Host API + PDF.js asset route. |
+| `sidebar.panellist` slot | Left-sidebar Library icon (id `library`, order 5). |
+| `main` slot | Root-scoped `LibraryPage` (key `library`). |
+| `ctx.locale.bind/register` | Localized UI text and metadata. |
+| `uiWorkspace.pickDirectory()` | Directory picker for adding mounts. |
 
-## Service `inject`
-
-```js
-inject: ['slots', 'locale', 'remote', 'remote.workspaceFiles', 'remote.terminal', 'sidebarRight']
-```
+The panel does **not** depend on `remote.workspaceFiles`,
+`remote.terminal`, or `sidebarRight` anymore.
 
 ## Extension points
 
-- **New text file type:** add a `FILE_TYPES` entry with a `render(text)`. No
-  other code changes.
-- **New binary file type:** add a `FILE_TYPES` entry with `binary: true` and a
-  `kind`, extend `binaryMimeFor` with its MIME, and (if it isn't `pdf` or
-  `image`) add a branch in `LibraryPage`'s body that renders from
-  `fileText.data`; Edit/Save disable for free via the `binary` flag.
-- **New toolbar control:** edit the `ce-controls` block in `LibraryPage`.
-- **New mode:** add a value to `mode` state and a branch in the body render.
-- **Better save:** replace `saveFile`'s terminal backend (or add a proper write
-  Remote if one becomes available) without touching the view.
+- **New text file type:** add a `FILE_TYPES` entry with `render(text)`.
+- **New binary preview kind:** add `binary: true` + `kind`, extend
+  `binaryMimeFor`, and add a branch in `LibraryPage` that renders from
+  `fileText.data`.
+- **New library setting:** add a field to the settings record, validate it in
+  `host/settings.js`, expose it through `/settings`, and update
+  `SettingsModal`.
+- **New Host file operation:** add a function in `host/files.js`, test it in
+  `test/library.test.mjs`, and expose a route in `host/routes.js`.
+- **New book metadata:** extend `scanBooks` (for example PDF page count or
+  title extraction) and `BookCard`.
+- **Replace the cover engine:** keep the `loadBookCover(book) → data URL`
+  contract; the gallery only depends on that.
 
-## Constraints and their implications
+## Constraints and implications
 
-- **No client file-write Remote** → save runs through a short-lived terminal.
-- **No client API lists files in arbitrary folders** → the file explorer uses a
-  persistent terminal shell (`ls -1p`).
-- **Terminal `attach` streams are single-consumer** → one persistent iterator
-  per shell.
-- **Static bundle module table** → only `require('react')`; no Harness imports.
-- **PTY 4096-byte line limit** → save chunks base64.
-- **Remote results never throw** → every call checks `result.ok`.
+- **No arbitrary folder access.** Visibility and writes are a function of the
+  mounted directories; mounting is the explicit trust boundary.
+- **No terminal dependency for saving.** The Host writes atomically over
+  HTTP, so no terminal window flashes and no PTY chunking is needed.
+- **Static bundle module table.** Only `require('react')`; PDF.js is loaded
+  lazily as an ES module from the Host's vendor route.
+- **Browser-only cover rendering.** Covers need module Workers and canvas;
+  when the engine or a PDF fails, the card keeps a placeholder and the rest of
+  the UI works.
+- **Bounded scans and reads.** Caps protect the Host from huge trees and files;
+  the UI reports truncation and read failures.

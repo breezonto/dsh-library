@@ -6,78 +6,99 @@
 ## What this is
 
 **dsh-library** is a DeepSeek Harness (DSH) plugin that adds a **Library**
-panel to the left sidebar (beside Plugins and Automation tasks) for editing and
-previewing text-encoded files, plus a read-only preview for PDF and image
-files. It has a free file explorer in the panel's right bar (browse any folder
-via a terminal shell), with Edit/Preview modes, a file-type label, and
-save-to-disk (PDFs and images are preview-only); the file tree remembers the
-last directory you browsed (browser `localStorage`) across view re-entry.
+panel to the left sidebar. It manages a persisted list of **mounted library
+directories**, browses them, edits and previews text files, previews PDFs and
+images, and shows PDF books in a cover gallery. The Host half serves a
+same-origin `/api/library` API; the Client half is a static browser bundle.
 
 ## Critical DSH constraints (do not re-learn these the hard way)
 
-These facts cost a lot of investigation to establish and are easy to get wrong:
-
-1. **There is no client-accessible file-WRITE Remote.** `workspaceFiles` is
-   read-only (`readBytes`, `list`, `stat`, `read`, `search`, `changes`). The
-   only way the browser half can write an arbitrary workspace file is through
-   the **terminal controller** (`ctx.remote.terminal`): `create` → `attach` →
-   `send` input → read output → `close`.
-2. **PTY canonical mode truncates a single input line near 4096 bytes.** Save
-   must chunk base64 into ≤~3800-char lines and pipe them into one `base64 -d`.
-3. **`workspaceFiles.list` rejects an empty path.** The workspace root is
-   addressed as `'.'`, never `''` (`gateway/bad-request: path is required`).
-4. **A static bundle's client half** (`window.__ModuleLoader__.load` +
-   `factory(require)`) can only `require('react')` (and the other platform
-   modules). It can **not** import any `@deepseek-ai/dsh-*` package, can **not**
-   use `host.call`/`harness.handle` (dynamic packages only), and can **not**
-   register a Typert Remote namespace without the build tooling.
-5. **`conversation.view` renders only the active view** (one at a time). Its
-   `openView` prop only exists while that view is mounted, so you cannot switch
-   conversation views from outside this slot.
-6. **No client API lists files in arbitrary folders.** `workspaceFiles.list` is
-   workspace-scoped (root `'.'`, rejects outside-workspace) and
-   `directoryPicker.list` lists directories only. The panel's file explorer
-   therefore lists directories via a **persistent terminal shell**
-   (`ls -1p --color=never`), which can browse any folder the OS user can read;
-   a short-lived terminal appears in the session's terminal list while it runs.
-7. **Remote calls never throw** on Host errors; they resolve to
-   `{ ok: true, value } | { ok: false, error }`. Always check `result.ok`.
-8. **Guard nullable state in effects.** File selection and the on-screen
-   session can be `null`/`undefined` transiently, so a value read from them can
-   become `null` while a previous read is still `'ready'`. Guard `!= null`
-   before dereferencing, and wrap the panel in an error boundary so one error
-   never blanks it.
+1. **The Host is the only trusted filesystem side.** The Client must never
+   read or write files directly. It calls `/api/library` (same origin) for
+   settings, directory listings, PDF scans, file bytes, and text writes. The
+   Host resolves every path against the mounted directories and refuses paths
+   outside them, symlink segments, hidden entries, and excluded directories.
+   The mounted path itself is the trust anchor; symlink segments below it are
+   refused.
+2. **A static bundle's client half** (`window.__ModuleLoader__.load` +
+   `factory(require)`) can only `require('react')` from the module table. It
+   must not import `@deepseek-ai/dsh-*` packages and must not use
+   `host.call` / `harness.handle`. It can use browser APIs and dynamic
+   `import()` of same-origin URLs (the PDF cover gallery does this).
+3. **PDF.js is vendored, not an npm dependency.** `vendor/pdfjs/` contains the
+   PDF.js 6.3.289 generic build, worker, cmaps, standard fonts, and wasm
+   assets. The Host serves them at `/api/library/vendor/pdfjs/*`; the Client
+   imports `pdf.min.mjs` lazily on the first visible book card. Do not bundle
+   PDF.js into `client.js`.
+4. **The mounted directory list lives in DSH storage**, in the JSON KV unit
+   `{ name: 'library', version: 1, tables: ['settings'] }`, key
+   `settings.directories`. The Host API validates new paths and rejects
+   missing or non-directory paths on `PUT /api/library/settings`.
+5. **The `main` panel is root-scoped.** The Library page no longer needs a
+   session id and no longer uses `workspaceFiles`, the terminal controller, or
+   the on-screen session. Do not reintroduce `sidebarRight`/`remote.terminal`
+   dependencies.
+6. **Response handling:** `fetch` rejects only on transport errors. Check
+   `response.ok`; error bodies are `{ "error": "message" }`. The Client turns
+   them into visible error text. The Host maps expected errors to 400/403/404/
+   413/405 and logs unexpected 500s.
+7. **Guard nullable state in effects.** A previously loaded file or directory
+   can become unreachable when a mount is removed or the selection changes.
+   Check `fileText.absolutePath === selectedPath` before using bytes, clear
+   selections outside the current mounts, and keep the panel in an error
+   boundary.
+8. **A running Host may need a restart.** Recomposition can answer
+   `application: 'restart-required'` (for example `package-moved`). That means
+   the loaded Host code is still the old copy; the new `/api/library` route
+   may not be live until DSH restarts. Client HMR is separate. Test Host code
+   with `npm test`, and probe the API after a restart or with an authenticated
+   request from the page.
+9. **`engines.dsh` must match the running DSH.** The manifest currently
+   targets `^0.4.1-alpha.1`; read `Runtime.getVersion` before changing it.
 
 ## Where things live
 
 | File | Purpose |
 |---|---|
-| `client.js` | Entire browser half: editor UI, file read/save, file-type registry. |
-| `index.js` | Empty host half (`export function apply() {}`). |
+| `index.js` | Host entry: registers the `/api/library` route and owns the settings store. |
+| `host/paths.js` | `~` expansion, absolute path normalization, mount containment, directory-list validation. |
+| `host/files.js` | Listing, PDF book scanning, file read, atomic text write, MIME types, limits. |
+| `host/settings.js` | DSH storage unit and validated `settings.directories` get/put. |
+| `host/routes.js` | HTTP route: settings, list, books, file GET/PUT, vendor PDF.js assets. |
+| `host/vendor.js` | Safe segment-checked reader for the vendored PDF.js files. |
+| `client.js` | Browser half: Library panel, directory browser, settings modal, editor/preview, book gallery, i18n. |
 | `cordis.patch.yml` | Loader patch that inserts the plugin row. |
-| `package.json` | Manifest (`dsh.bundle` + `dsh.client` + `engines.dsh`). |
+| `package.json` | Manifest (`dsh.bundle` + `dsh.client` + `engines.dsh`), test script. |
+| `vendor/pdfjs/` | Vendored PDF.js assets (Apache-2.0, see its README/LICENSE). |
+| `test/library.test.mjs` | Node test suite for the Host API/file logic (no dependencies). |
 | `locale/*.json` | Display metadata (`meta.title` / `meta.description`). |
-| `docs/ARCHITECTURE.md` | Components, data flow, extension points. |
-| `docs/DEVELOPMENT.md` | Setup, debug loop, extension recipes. |
-| `docs/requirements/REQ-0.md` | Baseline requirements; `REQ-N.md` files here are the change log / feature proposals. |
+| `docs/ARCHITECTURE.md` | Components, data flow, API, extension points. |
+| `docs/DEVELOPMENT.md` | Setup, debug loop, test and extension recipes. |
+| `docs/requirements/REQ-0.md` | Current requirements; `REQ-N.md` files are feature proposals/notes. |
 | `docs/WIKI.md` | FAQ, troubleshooting, glossary. |
 
 ## Extension cheatsheet
 
-- **Add a text file type (JSON/XML/CSV):** add one entry to `FILE_TYPES` in
-  `client.js` (`{ id, label, match(name), render(text) }`). The editor shell,
-  mode switch, and save logic need no changes.
-- **Add a binary file type (PDF / images):** add a `FILE_TYPES` entry with
-  `{ id, label, match(name), binary: true, kind }` (no `render`), extend
-  `binaryMimeFor` with its MIME, and (for new kinds) a view branch in
-  `LibraryPage` that renders from `fileText.data` via `useObjectUrl` (see the
-  PDF and image branches); the `binary` flag forces Preview mode and disables
-  Edit/Save automatically.
-- **Add a toolbar action / mode:** edit `LibraryPage`'s header (`ce-controls`)
-  and its state. Keep state as React `useState`/`useRef`; the module already
-  holds `remote` and `sidebarRight` service references set in `apply`.
-- **After any `client.js`/`package.json` change:** `plugin_manager`
-  `set_plugin` with `target: 'include:dsh-library'`, `enabled: true` to
-  recompose; verify with `cordis_inspect` `Slots.listSubTree`
-  `{ root: 'sidebar.panellist' }` (expect an `active` `library` occupant, order
-  5) and `{ root: 'main' }` (expect an `active` `library` key).
+- **Add a text file type (YAML/TSV/…):** add one entry to `FILE_TYPES` in
+  `client.js` (`{ id, label, match(name), render(text) }`). No Host change is
+  needed because `/api/library/file` serves bytes for any file in a mount.
+- **Add a binary preview kind:** add a `FILE_TYPES` entry with
+  `{ binary: true, kind, match }`, extend `binaryMimeFor` with its MIME, and
+  add a body branch in `LibraryPage` that renders from `fileText.data` via
+  `useObjectUrl`. The `binary` flag forces Preview and disables Edit/Save.
+- **Change the mounted-directory API:** edit `host/files.js` /
+  `host/routes.js`, add a test in `test/library.test.mjs`, and update
+  `docs/ARCHITECTURE.md`.
+- **Add a tool/action to the Library UI:** edit `LibraryPage`'s header
+  (`header`) or the Books toolbar. Keep UI state in React hooks; use
+  `apiJson`/`fetchBytes` for Host access and `t(...)` for visible text.
+- **Add a locale:** extend every dictionary in `client.js`'s `apply` and add
+  `locale/<id>.json`; all locales fall back to English but new keys should be
+  translated.
+- **After a change:** run `npm test`; `node --check client.js index.js
+  host/*.js`; then recompose with `plugin_manager set_plugin` for
+  `include:dsh-library`. Check for `application: applied`; if it reports
+  `restart-required`, tell the user a restart is needed. Verify registration
+  with `cordis_inspect` → `Slots.listSubTree` `{ root: 'sidebar.panellist' }`
+  (expect an `active` `library` occupant, order 5) and `{ root: 'main' }`
+  (expect an `active` `library` key).

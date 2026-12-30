@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "dsh-library",
-    "description": "在会话视图中编辑和预览文本文件（Markdown、JSON、CSV、XML、纯文本）以及预览 PDF 和图片，支持编辑/预览模式切换并保存到磁盘。"
+    "title": "Library",
+    "description": "管理挂载的资料库目录：浏览和编辑文本文件，预览 PDF 和图片，并以封面画廊查看 PDF 书籍。"
   }
 }

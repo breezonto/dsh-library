@@ -9,52 +9,66 @@
 
 | # | Requirement | Status |
 |---|---|---|
-| 1 | Left-sidebar **Library** panel (beside Plugins / Automation tasks). | ✅ |
-| 2 | Free file explorer in the panel's right bar: lists any folder via a persistent terminal (`ls -1p`), `↑`/`⌂` navigation, independent of the session workspace. | ✅ |
-| 3 | Edit / Preview modes with a mode switch. | ✅ |
-| 4 | Auto-detected file-type label (Markdown, JSON, CSV, XML, plain text) with syntax highlighting; renderers are an extensible registry. | ✅ |
-| 5 | Save edits to disk (terminal write, base64-chunked, exit-status checked). | ✅ |
-| 6 | Docs in `docs/` plus this `requirements/` folder. | ✅ |
-| 7 | Read-only binary preview: `.pdf` files render in the browser's built-in viewer and raster images (PNG, JPEG, GIF, WebP, BMP, ICO, AVIF) render inline; Edit and Save are disabled for them. | ✅ |
-| 8 | Remember the last working directory: the file tree restores the last-browsed directory on re-entry (browser `localStorage`) and falls back to the session home if that path is gone. | ✅ |
+| 1 | Left-sidebar **Library** panel (beside Plugins / Automation tasks) with a root-scoped `main` page. | ✅ |
+| 2 | **Mounted library directories:** a persisted list of absolute directories (DSH storage unit `library`), editable from the panel's **Directories** dialog with a typed path or DSH's directory picker. Only mounted directories can be accessed. | ✅ |
+| 3 | **Confined file browser:** one directory level at a time, location list, **Up**, refresh, and a foldable sidebar; hidden names, common build/dependency directories, and symbolic links are skipped. | ✅ |
+| 4 | Edit / Preview modes with a mode switch. | ✅ |
+| 5 | Auto-detected file-type label (Markdown, JSON, CSV, XML, plain text) with syntax highlighting; renderers are an extensible registry. | ✅ |
+| 6 | Save text edits to disk through the Host API (atomic write, no terminal); PDFs and images remain preview-only. | ✅ |
+| 7 | Read-only binary preview: `.pdf` files render in the browser's viewer and raster images (PNG, JPEG, GIF, WebP, BMP, ICO, AVIF) render in a pan/zoom view; Edit and Save are disabled. | ✅ |
+| 8 | **PDF book gallery:** the **Books** view lists PDFs under the current directory (optionally recursively), shows page-one cover thumbnails rendered with PDF.js, supports title/path search, and opens a book in the file view. | ✅ |
+| 9 | Remember the last browsed directory across view re-entry when it is still inside a mounted directory (browser `localStorage`). | ✅ |
+| 10 | Docs in `docs/` plus this `requirements/` folder. | ✅ |
 
 ## Non-functional requirements
 
-- **Security:** no `dangerouslySetInnerHTML`; link/image URLs restricted to
+- **Security:** every Host request is resolved against the mounted directories
+  (lexical containment + real path + no symlink segments); hidden and excluded
+  entries are skipped; binary files are never written; request/file sizes are
+  capped. No `dangerouslySetInnerHTML`; link/image URLs are restricted to
   `http(s)://`, `mailto:`, `#`, and root-relative paths.
 - **Extensibility:** a new text renderer is one `FILE_TYPES` entry (`render`);
-  a new binary type is a `binary: true` + `kind` entry plus a view branch (PDF
-  and images are the references). The editor shell, mode switch, and save path
-  are decoupled from renderers.
+  a new binary type is a `binary: true` + `kind` entry plus a view branch. The
+  Host API and storage are isolated in `host/`.
 - **Localization:** 8 locales for runtime strings and display metadata
   (en, es, zh, ja, fr, de, ru, pt).
-- **Robustness:** Remote calls check `result.ok`; save verifies exit status;
-  render errors degrade to a message; the panel is wrapped in an error boundary.
-- **Zero build step:** plain JavaScript, no npm dependencies.
+- **Robustness:** HTTP responses are checked (`response.ok`); saving reports
+  failures; render errors degrade to a message; scans/listings report
+  truncation; the panel is wrapped in an error boundary.
+- **Zero build step:** plain JavaScript, no npm dependencies for the plugin
+  itself. PDF.js is vendored as static assets.
 
 ## Constraints (imposed by DSH)
 
-1. **No client file-write Remote** — saving runs through the terminal controller.
-2. **No client API lists files in arbitrary folders** — the file explorer lists
-   directories through a persistent terminal shell (`ls -1p`); `workspaceFiles.list`
-   is workspace-scoped and `directoryPicker.list` lists directories only.
-3. **Terminal `attach` streams are single-consumer** — hold one iterator per shell.
-4. **PTY canonical-mode line limit (~4096 bytes)** — save chunks base64.
-5. **Static bundles can't use `host.call`/`harness.handle`** or import Harness
-   packages — only `require('react')`; a proper write/list Remote needs the
-   Typert build tooling.
-6. **`main` panels are root-scoped** (no `sessionId` prop) — the session comes
-   from `ctx.sidebarRight.mounted` with a `useSessions` fallback.
+1. **The Host is the only filesystem side.** The browser half talks to
+   `/api/library`; the route uses `webServer` and the `storage` backend.
+2. **Static bundles can't import Harness packages.** The client factory may
+   only `require('react')`; it can use dynamic `import()` of same-origin URLs
+   for the vendored PDF.js.
+3. **Mounted directories are the trust boundary.** Paths outside the mounts,
+   symlink segments, hidden entries, and excluded folders are refused.
+4. **Storage unit:** `{ name: 'library', version: 1, tables: ['settings'] }`,
+   key `settings.directories`.
+5. **The `main` panel is root-scoped.** The Library no longer depends on the
+   session, `workspaceFiles`, the terminal controller, or `sidebarRight`.
+6. **Bounded work:** directory listings cap at 2000 entries; book scans cap at
+   2000 books / 20,000 entries / depth 12; reads cap at 64 MiB; writes cap at
+   16 MiB.
+7. **DSH `/api` routes require the page's authenticated cookie.** Plain curl
+   receives 401 even when the route exists.
 
 ## Roadmap (not implemented)
 
-- More renderers (YAML, TOML, TSV, and more binary types such as audio/video) —
-  one `FILE_TYPES` entry each (text) or a `binary: true` + `kind` entry plus a
-  view branch.
-- A true Markdown editor (live split preview) instead of the plain textarea.
-- Replace the terminal-based read/write with a proper Host Remote (needs build tooling).
-- Unsaved-changes confirmation when switching files.
+- PDF metadata (title, author, page count) instead of filename-only titles.
+- Persistent cover thumbnails or a larger caching strategy.
+- Create, rename, move, and delete files from the Library.
+- File-name search across a mounted directory tree.
+- A split Markdown editor with live preview.
 - Syntax highlighting in Edit mode.
+- Additional text/binary renderers (YAML, TOML, TSV, audio, video, …).
+- Bulk operations and a recent-directories list.
+- Optional mounting of library directories into the composer's `@` file
+  references.
 
 ## Convention for `REQ-N.md`
 

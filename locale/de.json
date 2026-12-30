@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "dsh-library",
-    "description": "Textdateien (Markdown, JSON, CSV, XML, Klartext) bearbeiten und in der Vorschau anzeigen sowie PDFs und Bilder anzeigen – in einer Konversationsansicht, mit Bearbeiten-/Vorschau-Modus und Speichern auf die Festplatte."
+    "title": "Library",
+    "description": "Verwalten Sie eingebundene Bibliotheksverzeichnisse: Textdateien durchsuchen und bearbeiten, PDFs und Bilder anzeigen und PDF-Bücher in einer Cover-Galerie ansehen."
   }
 }
