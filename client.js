@@ -1266,6 +1266,8 @@ window.__ModuleLoader__.load({
                   type: 'button',
                   className: 'ce-btn ce-dir-remove',
                   disabled: busy,
+                  title: t('directories.remove') + ': ' + directory,
+                  'aria-label': t('directories.remove') + ': ' + directory,
                   onClick: () => remove(directory),
                 }, t('directories.remove'))))),
         h('div', { className: 'ce-field-row' },
