@@ -101,8 +101,11 @@ serves module JavaScript, wasm, cmap, font, and text content types.
   error }`.
 - **`useObjectUrl`** — creates/revokes a Blob URL for PDF and image previews.
 - **`SettingsModal`** — manages the mounted directories: list, remove, typed
-  path + **Add**, or **Browse…** through `uiWorkspace.pickDirectory()`. Saves
-  through `PUT /api/library/settings`.
+  path + **Add**, or **Browse…** through the reusable
+  `directory.browser.dialog` Factory (`renderFactorySlot` + the standard prop)
+  with `uiWorkspace.listDirectory` / `createDirectory` as its source. The
+  native `uiWorkspace.pickDirectory()` is only a fallback when the in-app
+  dialog is unavailable. Saves through `PUT /api/library/settings`.
 - **`DirectoryBrowser`** — the foldable right sidebar: location list (mounts),
   Up, refresh, current path, and one directory level of folders/files. It owns
   no navigation state; `LibraryPage` owns `cwd`.
@@ -153,7 +156,9 @@ Books view
 | `sidebar.panellist` slot | Left-sidebar Library icon (id `library`, order 5). |
 | `main` slot | Root-scoped `LibraryPage` (key `library`). |
 | `ctx.locale.bind/register` | Localized UI text and metadata. |
-| `uiWorkspace.pickDirectory()` | Directory picker for adding mounts. |
+| `renderFactorySlot('directory.browser.dialog', …)` | Opens DSH's in-app Select folder dialog for adding a mount. |
+| `uiWorkspace.listDirectory` / `createDirectory` | Directory source and folder creation for that dialog. |
+| `uiWorkspace.pickDirectory()` | Fallback native picker when the in-app dialog is unavailable. |
 
 The panel does **not** depend on `remote.workspaceFiles`,
 `remote.terminal`, or `sidebarRight` anymore.

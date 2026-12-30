@@ -3,10 +3,10 @@
 ## FAQ
 
 **How do I add a library directory?**
-Open the **Library** panel, click **Directories**, then **Browse…** to choose a
-directory or type an absolute path and click **Add directory**. The list is
-saved immediately; **Done** closes the dialog. You can mount several
-directories.
+Open the **Library** panel, click **Directories**, then **Browse…** to open
+DSH's in-app directory browser and choose a directory, or type an absolute path
+and click **Add directory**. The list is saved immediately; **Done** closes the
+dialog. You can mount several directories.
 
 **Why can't I browse my home folder like before?**
 The Library now accesses only the directories you mount. This is the explicit
@@ -80,6 +80,7 @@ No. It filters by book title and relative path. The scan is filename-based.
 | "Could not list this folder" | The mounted directory was removed or is unreadable. Open **Directories** and remove/re-add it. |
 | "Path is outside the library directories" | The requested path is not under any mounted directory. Add the correct directory first. |
 | "Symbolic links are not allowed in the library" | The path contains a symlink. Mount the real directory or select the real file. |
+| `directory picker failed: directoryPicker.pick needs the native capability` | The old client called the native picker. Reload the plugin so the Library opens DSH's in-app directory browser instead, or type an absolute path. |
 | Empty Books view | No PDFs in the current directory (or subfolders when enabled), or the scan hit a limit. Try **Up**, enable **Include subfolders**, or refresh. |
 | Blank/placeholder covers | PDF.js could not load or the PDF is unreadable/encrypted/over the size cap. The file still opens in the file view. |
 | Save disabled | There are no unsaved edits, or the file is a PDF/image (preview-only). |

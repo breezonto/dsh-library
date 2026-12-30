@@ -20,7 +20,7 @@ a tree, so the Library needs a cover gallery for books.
 
 - The panel has a **Directories** dialog that lists the mounted directories,
   removes a directory, adds one from a typed absolute path, and adds one via
-  DSH's directory picker.
+  DSH's in-app directory browser dialog (the composed browse picker).
 - The mounted list is persisted in DSH storage and survives page reloads and
   DSH restarts.
 - The directory browser shows only the mounted directories and their
@@ -62,6 +62,11 @@ a tree, so the Library needs a cover gallery for books.
 - **Client constraints** — no Harness package imports; React is the only module
   table dependency. The panel no longer needs a Session or the terminal
   controller.
+- **Directory browser integration** — adding a mount opens the reusable
+  `directory.browser.dialog` Factory through `renderFactorySlot` and supplies
+  `uiWorkspace.listDirectory` / `createDirectory`. This works with the composed
+  `browse` picker; `uiWorkspace.pickDirectory()` is only the native fallback
+  and fails when the picker serves `browse`.
 - **DSH gate** — `/api/library` sits behind DSH's authenticated `/api` fence;
   the page's cookie is required.
 

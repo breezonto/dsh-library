@@ -18,8 +18,9 @@ and shows PDF books in a cover gallery.
 - **Mounted library directories** — add any number of absolute host directories
   (the same idea as Plaza's workspace setting). The list is persisted in DSH
   storage, survives reloads and restarts, and can be edited from the panel's
-  **Directories** dialog. **Browse…** opens DSH's directory picker; a typed path
-  works as a fallback. Only listed directories are accessible.
+  **Directories** dialog. **Browse…** opens DSH's in-app directory browser (the
+  same **Select folder** dialog used by workspace directory flows); a typed
+  path works as a fallback. Only listed directories are accessible.
 - **Confined file browser** — browse one directory level at a time below a
   mounted directory, with **Up**, refresh, a location list, and a foldable
   sidebar. Hidden entries, common build/dependency folders, and symbolic links
@@ -95,6 +96,9 @@ and [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for extension recipes.
 
 - **Library access is limited to mounted directories.** There is no arbitrary
   folder browsing; add a directory first.
+- **Browse… needs DSH's in-app directory browser** (shipped with the Web GUI).
+  If that surface is unavailable, the native picker is attempted and a typed
+  absolute path still works.
 - **Hidden and excluded entries are not listed**, and symbolic links inside a
   mounted directory are refused (including directory links). The mounted path
   itself may be a link.

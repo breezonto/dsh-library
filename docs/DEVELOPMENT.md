@@ -64,9 +64,9 @@ node --check test/library.test.mjs
 
 1. Click **Library** in the left sidebar. With no mounts, the empty state
    offers **Add directory**.
-2. Open **Directories**, add a real directory (typed path or **Browse…**), then
-   **Done**. The location list shows it and the current folder lists its
-   children.
+2. Open **Directories**, add a real directory (typed path or **Browse…**, which
+   opens DSH's in-app Select folder dialog), then **Done**. The location list
+   shows it and the current folder lists its children.
 3. Navigate with folder rows, **Up**, and the refresh button. Hidden files,
    `node_modules`/`.git`-style directories, and symlinks are absent.
 4. Pick a text file, edit it, toggle Preview, and Save. Re-open it (or read it

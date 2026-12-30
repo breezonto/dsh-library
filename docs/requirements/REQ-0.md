@@ -10,7 +10,7 @@
 | # | Requirement | Status |
 |---|---|---|
 | 1 | Left-sidebar **Library** panel (beside Plugins / Automation tasks) with a root-scoped `main` page. | ✅ |
-| 2 | **Mounted library directories:** a persisted list of absolute directories (DSH storage unit `library`), editable from the panel's **Directories** dialog with a typed path or DSH's directory picker. Only mounted directories can be accessed. | ✅ |
+| 2 | **Mounted library directories:** a persisted list of absolute directories (DSH storage unit `library`), editable from the panel's **Directories** dialog with a typed path or DSH's in-app directory browser dialog. Only mounted directories can be accessed. | ✅ |
 | 3 | **Confined file browser:** one directory level at a time, location list, **Up**, refresh, and a foldable sidebar; hidden names, common build/dependency directories, and symbolic links are skipped. | ✅ |
 | 4 | Edit / Preview modes with a mode switch. | ✅ |
 | 5 | Auto-detected file-type label (Markdown, JSON, CSV, XML, plain text) with syntax highlighting; renderers are an extensible registry. | ✅ |

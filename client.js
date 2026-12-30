@@ -645,6 +645,24 @@ window.__ModuleLoader__.load({
       return uiWorkspace.pickDirectory();
     }
 
+    function listHostDirectory(path, signal) {
+      if (uiWorkspace == null || typeof uiWorkspace.listDirectory !== 'function') {
+        return Promise.reject(new Error('Directory browsing is not available.'));
+      }
+      return uiWorkspace.listDirectory(path, signal);
+    }
+
+    function createHostDirectory(path, name) {
+      if (uiWorkspace == null || typeof uiWorkspace.createDirectory !== 'function') {
+        return Promise.reject(new Error('Directory creation is not available.'));
+      }
+      return uiWorkspace.createDirectory(path, name);
+    }
+
+    function canBrowseHostDirectories() {
+      return uiWorkspace != null && typeof uiWorkspace.listDirectory === 'function';
+    }
+
     // ---- Data hooks ----
     function useLibrarySettings() {
       const [state, setState] = React.useState({ status: 'loading', directories: [], error: null });
@@ -1175,10 +1193,11 @@ window.__ModuleLoader__.load({
     }
 
     // ---- Manage mounted library directories ----
-    function SettingsModal({ directories, onSave, onBrowse, onClose, t }) {
+    function SettingsModal({ directories, onSave, onBrowse, onClose, t, renderFactorySlot, initialDirectory }) {
       const [input, setInput] = React.useState('');
       const [busy, setBusy] = React.useState(false);
       const [error, setError] = React.useState(null);
+      const [browseOpen, setBrowseOpen] = React.useState(false);
       const mounted = React.useRef(true);
 
       React.useEffect(() => {
@@ -1188,11 +1207,11 @@ window.__ModuleLoader__.load({
 
       React.useEffect(() => {
         const onKeyDown = (event) => {
-          if (event.key === 'Escape') onClose();
+          if (event.key === 'Escape' && !browseOpen) onClose();
         };
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-      }, [onClose]);
+      }, [onClose, browseOpen]);
 
       const commit = async (next) => {
         setBusy(true);
@@ -1220,6 +1239,11 @@ window.__ModuleLoader__.load({
       };
 
       const browse = async () => {
+        if (typeof renderFactorySlot === 'function' && canBrowseHostDirectories()) {
+          setError(null);
+          setBrowseOpen(true);
+          return;
+        }
         setBusy(true);
         setError(null);
         try {
@@ -1234,9 +1258,30 @@ window.__ModuleLoader__.load({
         }
       };
 
+      const handlePicked = (directory) => {
+        setBrowseOpen(false);
+        void add(directory);
+      };
+
       const remove = async (path) => {
         await commit(directories.filter((directory) => directory !== path));
       };
+
+      const directoryDialog = typeof renderFactorySlot === 'function' && canBrowseHostDirectories()
+        ? renderFactorySlot('directory.browser.dialog', {
+            open: browseOpen,
+            busy: false,
+            listDirectory: (path, signal) => listHostDirectory(
+              path === undefined && initialDirectory != null ? initialDirectory : path,
+              signal,
+            ),
+            ...(uiWorkspace != null && typeof uiWorkspace.createDirectory === 'function'
+              ? { createDirectory: (path, name) => createHostDirectory(path, name) }
+              : {}),
+            onOpen: handlePicked,
+            onClose: () => setBrowseOpen(false),
+          })
+        : null;
 
       return h('div', {
         className: 'ce-overlay',
@@ -1298,7 +1343,8 @@ window.__ModuleLoader__.load({
       h('div', { className: 'ce-modal-foot' },
         h('button', {
           type: 'button', className: 'ce-btn ce-btn-primary', onClick: onClose,
-        }, t('directories.done')))));
+        }, t('directories.done'))),
+      directoryDialog));
     }
 
     // ---- Sidebar panel icon ----
@@ -1674,6 +1720,8 @@ window.__ModuleLoader__.load({
               onBrowse: pickHostDirectory,
               onClose: () => setDirectoriesOpen(false),
               t,
+              renderFactorySlot: props.renderFactorySlot,
+              initialDirectory: cwd ?? settings.directories[0] ?? null,
             })
           : null);
     }

@@ -55,6 +55,13 @@ same-origin `/api/library` API; the Client half is a static browser bundle.
    request from the page.
 9. **`engines.dsh` must match the running DSH.** The manifest currently
    targets `^0.4.1-alpha.1`; read `Runtime.getVersion` before changing it.
+10. **Adding a directory uses DSH's in-app directory browser.** This profile's
+    composed picker serves `browse`, so `uiWorkspace.pickDirectory()` fails with
+    `directoryPicker.pick needs the native capability`. The Settings dialog
+    opens the reusable `directory.browser.dialog` Factory through the standard
+    `renderFactorySlot` prop and supplies `uiWorkspace.listDirectory` (and
+    `createDirectory`). Keep the native `pickDirectory()` path only as a
+    fallback for profiles without the in-app dialog.
 
 ## Where things live
 
