@@ -60,17 +60,18 @@ window.__ModuleLoader__.load({
       '.ce-status{max-width:640px;margin:32px auto 0;text-align:center;font-size:13px;line-height:20px;color:var(--dsw-alias-label-tertiary);}',
       '.ce-status-error{color:var(--dsw-alias-state-error-primary);}',
       // ---- Header ----
-      '.ce-header{display:flex;align-items:center;gap:8px;flex:none;box-sizing:border-box;padding:6px 12px;border-bottom:1px solid var(--dsw-alias-border-l1);}',
-      '.ce-title-fixed{flex:none;}',
-      '.ce-file-section{display:flex;align-items:center;gap:8px;flex:1;min-width:0;padding-left:8px;border-left:1px solid var(--dsw-alias-border-l1);}',
-      '.ce-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:20px;font-weight:500;color:var(--dsw-alias-label-primary);}',
+      '.ce-header{display:flex;align-items:center;gap:12px;flex:none;box-sizing:border-box;padding:6px 12px;border-bottom:1px solid var(--dsw-alias-border-l1);}',
+      '.ce-title{flex:none;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:20px;font-weight:500;color:var(--dsw-alias-label-primary);}',
+      '.ce-header-actions{display:flex;align-items:center;gap:8px;flex:0 1 auto;min-width:0;margin-left:auto;}',
+      '.ce-file-section{display:flex;align-items:center;gap:8px;flex:0 1 auto;min-width:0;padding-left:8px;border-left:1px solid var(--dsw-alias-border-l1);}',
+      '.ce-file-name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:20px;font-weight:500;color:var(--dsw-alias-label-primary);}',
       '.ce-controls{display:flex;align-items:center;gap:8px;flex:none;}',
-      '.ce-mode-toggle{display:inline-flex;border:1px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-md);overflow:hidden;}',
+      '.ce-mode-toggle{display:inline-flex;flex:none;border:1px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-md);overflow:hidden;}',
       '.ce-mode-btn{border:none;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;line-height:20px;padding:2px 10px;cursor:pointer;}',
       '.ce-mode-btn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover);}',
       '.ce-mode-btn:disabled{opacity:0.5;cursor:default;}',
       '.ce-mode-active{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary);}',
-      '.ce-type-label{box-sizing:border-box;border:1px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;line-height:20px;padding:2px 8px;white-space:nowrap;}',
+      '.ce-type-label{flex:none;box-sizing:border-box;border:none;border-radius:var(--dsw-radius-sm);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-tertiary);font:inherit;font-size:11px;line-height:16px;padding:1px 6px;white-space:nowrap;}',
       '.ce-save{border:1px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;line-height:20px;padding:2px 12px;cursor:pointer;}',
       '.ce-save:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover);}',
       '.ce-save:disabled{opacity:0.5;cursor:default;}',
@@ -2724,7 +2725,8 @@ window.__ModuleLoader__.load({
 
       const fileSection = view === 'files' && selectedPath != null
         ? h('div', { className: 'ce-file-section' },
-            h('div', { className: 'ce-title ce-file-name', title: selectedName }, selectedName),
+            h('div', { className: 'ce-file-name', title: selectedName }, selectedName),
+            h('span', { className: 'ce-type-label', title: fileType.label }, fileType.label),
             h('div', { className: 'ce-controls' },
               h('div', { className: 'ce-mode-toggle', role: 'tablist' },
                 h('button', {
@@ -2739,7 +2741,6 @@ window.__ModuleLoader__.load({
                   className: 'ce-mode-btn' + (mode === 'preview' ? ' ce-mode-active' : ''),
                   onClick: () => { setMode('preview'); },
                 }, t('mode.preview'))),
-              h('span', { className: 'ce-type-label', title: fileType.label }, fileType.label),
               h('button', {
                 type: 'button', className: 'ce-save',
                 disabled: isBinary || !dirty || saving,
@@ -2748,23 +2749,24 @@ window.__ModuleLoader__.load({
         : null;
 
       const header = h('div', { className: 'ce-header' },
-        h('div', { className: 'ce-title' + (fileSection != null ? ' ce-title-fixed' : '') }, t('view.title')),
-        h('div', { className: 'ce-mode-toggle', role: 'tablist' },
-          h('button', {
-            type: 'button', role: 'tab', 'aria-selected': view === 'files',
-            className: 'ce-mode-btn' + (view === 'files' ? ' ce-mode-active' : ''),
-            onClick: () => setView('files'),
-          }, t('views.files')),
-          h('button', {
-            type: 'button', role: 'tab', 'aria-selected': view === 'books',
-            className: 'ce-mode-btn' + (view === 'books' ? ' ce-mode-active' : ''),
-            onClick: () => setView('books'),
-          }, t('views.books'))),
-        h('div', { className: 'ce-controls' },
-          h('button', {
-            type: 'button', className: 'ce-btn', onClick: () => setDirectoriesOpen(true),
-          }, t('directories.label'))),
-        fileSection);
+        h('div', { className: 'ce-title' }, t('view.title')),
+        h('div', { className: 'ce-header-actions' },
+          h('div', { className: 'ce-mode-toggle', role: 'tablist' },
+            h('button', {
+              type: 'button', role: 'tab', 'aria-selected': view === 'files',
+              className: 'ce-mode-btn' + (view === 'files' ? ' ce-mode-active' : ''),
+              onClick: () => setView('files'),
+            }, t('views.files')),
+            h('button', {
+              type: 'button', role: 'tab', 'aria-selected': view === 'books',
+              className: 'ce-mode-btn' + (view === 'books' ? ' ce-mode-active' : ''),
+              onClick: () => setView('books'),
+            }, t('views.books'))),
+          h('div', { className: 'ce-controls' },
+            h('button', {
+              type: 'button', className: 'ce-btn', onClick: () => setDirectoriesOpen(true),
+            }, t('directories.label'))),
+          fileSection));
 
       let content;
       if (settings.status === 'loading') {

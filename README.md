@@ -81,9 +81,9 @@ this directory (`install_bundle`).
 2. Click **Directories**, then **Browse…** (or type an absolute path) to add
    one or more library directories. **Done** closes the dialog.
 3. In the **Files** view, pick a directory in the right sidebar and click a
-   file to open it. The selected file's name and **Edit** / **Preview**, type,
-   and **Save** controls share the top Library bar; the PDF viewer keeps its own
-   toolbar below it.
+   file to open it. The selected file's name and type badge, **Edit** /
+   **Preview**, and **Save** controls are grouped on the right side of the top
+   Library bar; the PDF viewer keeps its own toolbar below it.
 4. Switch to **Books** to see PDFs under the current directory as a cover
    gallery. Use **Include subfolders** to change the scan scope and the search
    field to filter. Click a cover (or card) to open that PDF.
