@@ -2,8 +2,16 @@
 
 ## FAQ
 
+**How do I open the Library?**
+Click **Library** in the left sidebar. DSH opens the current page with
+`?library=1` in a new browser tab (or a new window in the desktop application).
+That tab selects the Library page, hides the shell's left sidebar, and shows
+**DSH Plaza | Library** as its title. The original tab returns to whatever panel
+it was showing. If the browser blocks the new tab, the Library opens inline in
+the current tab.
+
 **How do I add a library directory?**
-Open the **Library** panel, click **Directories**, then **Browse…** to open
+Open the **Library** tab, click **Directories**, then **Browse…** to open
 DSH's in-app directory browser and choose a directory, or type an absolute path
 and click **Add directory**. The list is saved immediately; **Done** closes the
 dialog. You can mount several directories.

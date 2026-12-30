@@ -6,10 +6,11 @@
 ## What this is
 
 **dsh-library** is a DeepSeek Harness (DSH) plugin that adds a **Library**
-panel to the left sidebar. It manages a persisted list of **mounted library
-directories**, browses them, edits and previews text files, previews PDFs and
-images, and shows PDF books in a cover gallery. The Host half serves a
-same-origin `/api/library` API; the Client half is a static browser bundle.
+entry to the left sidebar that opens in its own browser tab (or desktop
+window). It manages a persisted list of **mounted library directories**,
+browses them, edits and previews text files, previews PDFs and images, and
+shows PDF books in a cover gallery. The Host half serves a same-origin
+`/api/library` API; the Client half is a static browser bundle.
 
 ## Critical DSH constraints (do not re-learn these the hard way)
 
@@ -62,6 +63,15 @@ same-origin `/api/library` API; the Client half is a static browser bundle.
     `renderFactorySlot` prop and supplies `uiWorkspace.listDirectory` (and
     `createDirectory`). Keep the native `pickDirectory()` path only as a
     fallback for profiles without the in-app dialog.
+11. **The Library opens in its own browser tab.** Selecting the Library entry
+    opens `?library=1` in a new browser tab/window and restores the previous
+    panel in the original tab; if `window.open` is blocked it falls back inline.
+    The `?library=1` page selects `main` key `library` through
+    `ctx.layout.selectPanel('library')`, sets `data-library-surface`, marks the
+    shell frame/sidebar column, and hides the shell's left sidebar. The plugin
+    owns the browser title `DSH Plaza | Library` while `library` is active;
+    `dsh-plaza` shell branding must keep deferring for the `library` panel or
+    the two plugins will fight over `document.title`.
 
 ## Where things live
 
@@ -73,11 +83,12 @@ same-origin `/api/library` API; the Client half is a static browser bundle.
 | `host/settings.js` | DSH storage unit and validated `settings.directories` get/put. |
 | `host/routes.js` | HTTP route: settings, list, books, file GET/PUT, vendor PDF.js assets. |
 | `host/vendor.js` | Safe segment-checked reader for the vendored PDF.js files. |
-| `client.js` | Browser half: Library panel, directory browser, settings modal, editor/preview, book gallery, i18n. |
+| `client.js` | Browser half: Library panel, standalone-tab bootstrap, directory browser, settings modal, editor/preview, book gallery, i18n. |
 | `cordis.patch.yml` | Loader patch that inserts the plugin row. |
 | `package.json` | Manifest (`dsh.bundle` + `dsh.client` + `engines.dsh`), test script. |
 | `vendor/pdfjs/` | Vendored PDF.js assets (Apache-2.0, see its README/LICENSE). |
 | `test/library.test.mjs` | Node test suite for the Host API/file logic (no dependencies). |
+| `test/client.test.mjs` | Dependency-free client test for the standalone Library tab redirect, title, and surface state. |
 | `locale/*.json` | Display metadata (`meta.title` / `meta.description`). |
 | `docs/ARCHITECTURE.md` | Components, data flow, API, extension points. |
 | `docs/DEVELOPMENT.md` | Setup, debug loop, test and extension recipes. |
@@ -109,4 +120,6 @@ same-origin `/api/library` API; the Client half is a static browser bundle.
   `restart-required`, tell the user a restart is needed. Verify registration
   with `cordis_inspect` → `Slots.listSubTree` `{ root: 'sidebar.panellist' }`
   (expect an `active` `library` occupant, order 5) and `{ root: 'main' }`
-  (expect an `active` `library` key).
+  (expect an `active` `library` key). The client test also covers the
+  standalone tab redirect, title, and surface state; verify the new tab opens
+  from the live UI (or falls back inline when popups are blocked).

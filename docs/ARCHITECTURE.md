@@ -6,6 +6,13 @@
 `dsh.bundle.patch` and `dsh.client`. It has a Host half that owns the mounted
 library directories and a static browser half that renders the Library panel.
 
+Selecting the Library entry in the shell opens the current page with
+`?library=1` in a new browser tab (or desktop window). That tab selects the
+`main` panel keyed `library`, hides the shell's left sidebar, and owns the
+browser title `DSH Plaza | Library`; the original tab restores whatever panel
+it was showing. If `window.open` is blocked, the Library stays inline in the
+current tab.
+
 ```
 browser (client.js)                          Host process (index.js + host/)
 ┌──────────────────────────────┐             ┌──────────────────────────────────┐
@@ -119,6 +126,14 @@ serves module JavaScript, wasm, cmap, font, and text content types.
   ordered Map caches covers by path + size + mtime. `IntersectionObserver`
   starts rendering only when a card approaches the viewport. Failures leave a
   styled placeholder.
+- **Standalone tab bootstrap** — `apply` injects `ctx.layout` and watches
+  `ctx.layout.panelInfo`. Selecting `library` in a normal tab opens
+  `?library=1` in a new tab and restores the previous panel. A `?library=1`
+  page calls `ctx.layout.selectPanel('library')`; the plugin sets
+  `data-library-surface` and the page marks the shell frame/sidebar column, so
+  the standalone CSS hides the left sidebar. The plugin also owns the title
+  `DSH Plaza | Library` while `library` is active (Plaza shell branding defers
+  for that panel).
 - **`LibraryPage`** — owns `view` (`files`/`books`), `cwd`, `selectedPath`,
   the settings dialog state, and the text draft/mode/saving state. It keeps
   `cwd` inside the mounted directories, restores `dsh-library.lastCwd`, clears
@@ -169,8 +184,9 @@ Books view
 |---|---|
 | `ctx.storage.backend.get('json').kv.open(...)` | Persist mounted directories. |
 | `ctx.webServer.register({ kind: 'prefix', path: '/api/library', ... })` | Host API + PDF.js asset route. |
-| `sidebar.panellist` slot | Left-sidebar Library icon (id `library`, order 5). |
-| `main` slot | Root-scoped `LibraryPage` (key `library`). |
+| `sidebar.panellist` slot | Left-sidebar Library icon (id `library`, order 5); selecting it opens the Library browser tab. |
+| `main` slot | Root-scoped `LibraryPage` (key `library`), selected in the standalone tab. |
+| `ctx.layout.panelInfo` / `ctx.layout.selectPanel` | Redirect Library selection to its new tab, skip the redirect in a `?library=1` tab, restore the previous panel, and hide/mark the standalone surface. |
 | `ctx.locale.bind/register` | Localized UI text and metadata. |
 | `renderFactorySlot('directory.browser.dialog', …)` | Opens DSH's in-app Select folder dialog for adding a mount. |
 | `uiWorkspace.listDirectory` / `createDirectory` | Directory source and folder creation for that dialog. |

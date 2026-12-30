@@ -9,7 +9,7 @@
 
 | # | Requirement | Status |
 |---|---|---|
-| 1 | Left-sidebar **Library** panel (beside Plugins / Automation tasks) with a root-scoped `main` page. | ✅ |
+| 1 | Left-sidebar **Library** entry (beside Plugins / Automation tasks) that opens the root-scoped `main` page in its own browser tab (or desktop window) at `?library=1`; the tab hides the shell's left sidebar and is titled `DSH Plaza | Library`, while the current tab returns to its previous panel. If the new tab is blocked, the Library opens inline. | ✅ |
 | 2 | **Mounted library directories:** a persisted list of absolute directories (DSH storage unit `library`), editable from the panel's **Directories** dialog with a typed path or DSH's in-app directory browser dialog. Only mounted directories can be accessed. | ✅ |
 | 3 | **Confined file browser:** one directory level at a time, location list, **Up**, refresh, and a foldable sidebar; hidden names, common build/dependency directories, and symbolic links are skipped. | ✅ |
 | 4 | Edit / Preview modes with a mode switch. | ✅ |
@@ -49,8 +49,11 @@
    symlink segments, hidden entries, and excluded folders are refused.
 4. **Storage unit:** `{ name: 'library', version: 1, tables: ['settings'] }`,
    key `settings.directories`.
-5. **The `main` panel is root-scoped.** The Library no longer depends on the
-   session, `workspaceFiles`, the terminal controller, or `sidebarRight`.
+5. **The `main` panel is root-scoped and opens in a standalone tab.** The
+   Library no longer depends on the session, `workspaceFiles`, the terminal
+   controller, or `sidebarRight`. `ctx.layout.selectPanel('library')` selects
+   the panel in its `?library=1` tab; Plaza's shell branding defers to the
+   Library's `DSH Plaza | Library` title while that panel is active.
 6. **Bounded work:** directory listings cap at 2000 entries; book scans cap at
    2000 books / 20,000 entries / depth 12; reads cap at 64 MiB; writes cap at
    16 MiB.

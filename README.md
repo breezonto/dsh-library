@@ -1,9 +1,10 @@
 # dsh-library
 
 A DeepSeek Harness (DSH) plugin that manages **mounted library directories of
-source files** from a **Library** panel in the left sidebar. It browses the
-mounted directories, edits and previews text files, previews PDFs and images,
-and shows PDF books in a cover gallery.
+source files** from a **Library** panel in the left sidebar that opens in its
+own browser tab (or desktop window). It browses the mounted directories, edits
+and previews text files, previews PDFs and images, and shows PDF books in a
+cover gallery.
 
 ## Documentation
 
@@ -15,6 +16,11 @@ and shows PDF books in a cover gallery.
 
 ## Features
 
+- **Standalone Library browser tab** — selecting **Library** opens `?library=1`
+  in a new browser tab (or a new window in the desktop application). That tab
+  selects the Library main panel, hides the shell's left sidebar, and titles the
+  tab **DSH Plaza | Library**; the current tab returns to the panel it was
+  showing. If the browser blocks the new tab, the Library opens inline.
 - **Mounted library directories** — add any number of absolute host directories
   (the same idea as Plaza's workspace setting). The list is persisted in DSH
   storage, survives reloads and restarts, and can be edited from the panel's
@@ -68,7 +74,10 @@ this directory (`install_bundle`).
 
 ## Usage
 
-1. Click **Library** in the left sidebar.
+1. Click **Library** in the left sidebar; it opens in a new browser tab titled
+   **DSH Plaza | Library** (or a new window in the desktop application). The
+   original tab returns to its previous panel. If your browser blocks the new
+   tab, the Library opens in the current tab.
 2. Click **Directories**, then **Browse…** (or type an absolute path) to add
    one or more library directories. **Done** closes the dialog.
 3. In the **Files** view, pick a directory in the right sidebar and click a
@@ -99,8 +108,12 @@ The bundle has a real Host half now:
 - **Client (`client.js`)** — a static bundle that registers into the
   `sidebar.panellist` and `main` slots. It renders the Library panel, the
   directory browser, the settings dialog, the editor/preview views, and the
-  PDF book gallery. It reads/writes through `/api/library` and dynamically
-  imports the vendored PDF.js only when a cover or PDF page is rendered.
+  PDF book gallery. Selecting the Library entry opens `?library=1` in a new tab
+  and leaves the current tab's panel unchanged; that tab selects the `library`
+  main panel through `ctx.layout`, hides the shell sidebar, and owns the
+  `DSH Plaza | Library` title. It reads/writes through `/api/library` and
+  dynamically imports the vendored PDF.js only when a cover or PDF page is
+  rendered.
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full component map
 and [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for extension recipes.
@@ -118,6 +131,8 @@ and [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for extension recipes.
 - **PDFs and images are preview-only.** There is no binary editing or save.
 - **The PDF viewer renders pages as a canvas.** In-document search and
   selectable text are not implemented yet; use **Download** for those.
+- **The Library opens in a new browser tab.** If the browser blocks
+  `window.open`, it falls back to showing the Library inline in the current tab.
 - **Book titles come from filenames.** PDF metadata is not read yet, so the
   title is the filename without `.pdf`.
 - **Covers are cached in memory** for the current page session and come from

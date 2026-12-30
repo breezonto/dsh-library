@@ -21,6 +21,37 @@ window.__ModuleLoader__.load({
 
     const NS = 'dsh-library';
     const PANEL_ID = 'library';
+    const LIBRARY_BROWSER_TITLE = 'DSH Plaza | Library';
+    const LIBRARY_SURFACE_QUERY = 'library';
+
+    /** URL of the standalone Library browser tab. */
+    function libraryPageUrl() {
+      const url = new URL(window.location.href);
+      url.searchParams.set(LIBRARY_SURFACE_QUERY, '1');
+      // A Library tab never inherits another standalone surface's selector.
+      url.searchParams.delete('plaza');
+      url.hash = '';
+      return url.toString();
+    }
+
+    /** Whether this page was opened as the standalone Library surface. */
+    function wantsLibrarySurface() {
+      const params = new URLSearchParams(window.location.search);
+      return params.get(LIBRARY_SURFACE_QUERY) === '1';
+    }
+
+    /** Mark the shell frame/sidebar column so the standalone CSS can hide it. */
+    function markLibrarySurfaceChrome() {
+      const slot = document.querySelector('[data-slot="sidebar"]');
+      const column = slot === null ? null : slot.parentElement;
+      const frame = column === null ? null : column.parentElement;
+      if (typeof HTMLElement !== 'undefined' && column instanceof HTMLElement) column.dataset.librarySidebarCol = '';
+      if (typeof HTMLElement !== 'undefined' && frame instanceof HTMLElement) frame.dataset.libraryFrame = '';
+      return () => {
+        if (typeof HTMLElement !== 'undefined' && column instanceof HTMLElement) delete column.dataset.librarySidebarCol;
+        if (typeof HTMLElement !== 'undefined' && frame instanceof HTMLElement) delete frame.dataset.libraryFrame;
+      };
+    }
 
     const CSS = [
       // ---- View shell ----
@@ -211,6 +242,12 @@ window.__ModuleLoader__.load({
       '.ce-book-skeleton .ce-book-sub{height:15px;width:60%;}',
       '.ce-btn:focus-visible,.ce-root-row:focus-visible,.ce-tree-row:focus-visible,.ce-fs-btn:focus-visible,.ce-mode-btn:focus-visible,.ce-save:focus-visible,.ce-book:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px;}',
       '@media (prefers-reduced-motion: reduce){.ce-book-cover{transition:none;}.ce-book-cover[data-state="loading"]::after{animation:none;}}',
+      // ---- Standalone Library browser tab ----
+      'html[data-library-surface] [data-library-frame]{grid-template-columns:0px minmax(0px,1fr) 0px !important;}',
+      'html[data-library-surface] [data-library-sidebar-col]{display:none !important;}',
+      'html[data-library-surface] [data-sidebar-mask],',
+      'html[data-library-surface] [data-shell-leading],',
+      'html[data-library-surface] [data-side="sidebar"]{display:none !important;}',
     ].join('\n');
 
     // ---- Small pure helpers ----
@@ -2532,6 +2569,13 @@ window.__ModuleLoader__.load({
     function LibraryPage(props) {
       const { t } = props;
       const settings = useLibrarySettings();
+
+      // The standalone Library tab removes the shell's left sidebar column so
+      // the Library gets the full window width.
+      React.useLayoutEffect(() => {
+        if (!wantsLibrarySurface()) return undefined;
+        return markLibrarySurfaceChrome();
+      }, []);
       const [view, setView] = React.useState('files');
       const [cwd, setCwd] = React.useState(null);
       const [selectedPath, setSelectedPath] = React.useState(null);
@@ -2797,7 +2841,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'locale', 'uiWorkspace'],
+      inject: ['slots', 'locale', 'uiWorkspace', 'layout'],
       apply(ctx) {
         uiWorkspace = ctx.uiWorkspace;
         const t = ctx.locale.bind(NS);
@@ -3389,13 +3433,110 @@ window.__ModuleLoader__.load({
           },
         }), 'dsh-library: dictionaries');
 
+        // Selecting Library in the shell opens it in its own browser tab (or
+        // desktop window) and leaves the current tab on its previous panel.
+        ctx.effect(() => {
+          let lastActive = ctx.layout.panelInfo.getSnapshot().activePanelId;
+          let redirecting = false;
+          const unsubscribe = ctx.layout.panelInfo.subscribe(() => {
+            const active = ctx.layout.panelInfo.getSnapshot().activePanelId;
+            // panelInfo's store also notifies for sidebar/rightbar geometry.
+            if (active === lastActive) return;
+            const previousActive = lastActive;
+            lastActive = active;
+            if (active !== PANEL_ID || wantsLibrarySurface()) return;
+            if (redirecting) return;
+            let opened = null;
+            try { opened = window.open(libraryPageUrl(), '_blank', 'noopener,noreferrer'); }
+            catch { opened = null; }
+            if (opened == null) return;
+            redirecting = true;
+            const restore = previousActive ?? null;
+            const finish = () => {
+              redirecting = false;
+              try { ctx.layout.selectPanel(restore); }
+              catch {
+                try { ctx.layout.selectPanel(null); }
+                catch { /* noop */ }
+              }
+            };
+            if (typeof queueMicrotask === 'function') queueMicrotask(finish);
+            else setTimeout(finish, 0);
+          });
+          return unsubscribe;
+        }, 'dsh-library: open the Library in its own browser tab');
+
+        // Standalone Library pages hide the shell's left sidebar; the title
+        // effect below owns the browser title.
+        ctx.effect(() => {
+          const sync = () => {
+            const active = ctx.layout.panelInfo.getSnapshot().activePanelId === PANEL_ID;
+            if (active && wantsLibrarySurface()) document.documentElement.dataset.librarySurface = 'true';
+            else delete document.documentElement.dataset.librarySurface;
+          };
+          sync();
+          const unsubscribe = ctx.layout.panelInfo.subscribe(sync);
+          return () => {
+            unsubscribe();
+            delete document.documentElement.dataset.librarySurface;
+          };
+        }, 'dsh-library: standalone Library surface');
+
+        // The Library owns the browser title while its main panel is selected
+        // (its standalone tab, or an inline fallback when a new tab is blocked).
+        ctx.effect(() => {
+          const desiredTitle = () => (
+            ctx.layout.panelInfo.getSnapshot().activePanelId === PANEL_ID
+              ? LIBRARY_BROWSER_TITLE
+              : null
+          );
+          let fallback = null;
+          let projected = null;
+          let observer = null;
+          const applyTitle = () => {
+            const title = desiredTitle();
+            if (title === null) {
+              if (projected !== null && document.title === projected && fallback !== null) document.title = fallback;
+              projected = null;
+              return;
+            }
+            if (document.title === title) {
+              projected = title;
+              return;
+            }
+            if (document.title !== projected) fallback = document.title;
+            projected = title;
+            document.title = title;
+          };
+          applyTitle();
+          const unsubscribe = ctx.layout.panelInfo.subscribe(applyTitle);
+          if (typeof MutationObserver === 'function') {
+            observer = new MutationObserver(applyTitle);
+            observer.observe(document.head, { childList: true, subtree: true, characterData: true });
+          }
+          return () => {
+            if (observer !== null) observer.disconnect();
+            unsubscribe();
+            if (projected !== null && document.title === projected && fallback !== null) {
+              document.title = fallback;
+            }
+          };
+        }, 'dsh-library: browser title');
+
         ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
           name: 'sidebar.panellist', id: PANEL_ID, order: 5, label: () => t('view.label'), locale: NS,
         }, LibraryPanelIcon));
 
-        ctx.slots.inject('main', () => ctx.slots.register({
-          name: 'main', key: PANEL_ID, locale: NS,
-        }, LibraryBoundary));
+        ctx.slots.inject('main', () => {
+          const dispose = ctx.slots.register({
+            name: 'main', key: PANEL_ID, locale: NS,
+          }, LibraryBoundary);
+          if (wantsLibrarySurface()) {
+            try { ctx.layout.selectPanel(PANEL_ID); }
+            catch (error) { console.error('dsh-library: could not select the Library main panel', error); }
+          }
+          return dispose;
+        });
       },
     };
   },

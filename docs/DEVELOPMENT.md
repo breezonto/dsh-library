@@ -24,7 +24,9 @@ npm test
 `test/library.test.mjs` uses `node:test` and temporary directories. It covers
 path containment and symlink refusal, directory listing, PDF scanning (including
 depth/caps), read/write limits and atomic writes, settings persistence, and the
-HTTP route including vendor asset serving. No dependencies are needed.
+HTTP route including vendor asset serving. `test/client.test.mjs` exercises the
+standalone-tab redirect, URL construction, and `DSH Plaza | Library` title with
+a dependency-free DOM/service harness. No dependencies are needed.
 
 Also syntax-check after editing:
 
@@ -49,7 +51,11 @@ node --check test/library.test.mjs
    `{ root: 'sidebar.panellist' }` (expect an `active` occupant with
    `id: 'library'`, `order: 5`) and `{ root: 'main' }` (expect an `active`
    `library` key).
-5. The Host API is same-origin and authenticated by DSH. From the browser page
+5. Open the Library from the left sidebar. A new browser tab/window should open
+   with `?library=1`, its title should read `DSH Plaza | Library`, the shell's
+   left sidebar should be hidden there, and the original tab should return to
+   its previous panel. If popups are blocked, the Library opens inline instead.
+6. The Host API is same-origin and authenticated by DSH. From the browser page
    (or an authenticated cookie session), check:
    - `GET /api/library/settings`
    - `PUT /api/library/settings` with `{ "directories": ["/abs/path"] }`
