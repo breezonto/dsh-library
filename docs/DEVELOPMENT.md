@@ -77,12 +77,16 @@ node --check test/library.test.mjs
    `node_modules`/`.git`-style directories, and symlinks are absent.
 4. Pick a text file, edit it, toggle Preview, and Save. Re-open it (or read it
    from disk) to confirm the write. No terminal appears.
-5. Pick a `.pdf`: the browser viewer renders it; Edit and Save are disabled.
-6. Pick an image: the pan/zoom image view renders; Edit and Save are disabled.
-7. Switch to **Books**. The current directory's PDFs appear as cards. With
-   **Include subfolders** on, nested PDFs are included; the search field filters
-   by title/path. Covers load lazily from page one; a corrupt/encrypted PDF
-   keeps the PDF placeholder.
+5. Pick a `.pdf`: the browser viewer renders it. Its document header shows only
+   the filename and type badge; the text-only Edit/Preview/Save controls are
+   absent.
+6. Pick an image: the pan/zoom image view renders; its document header also
+   shows only the filename and type badge.
+7. Use the **Files**/**Books** switch at the top of the right sidebar to open
+   **Books**. The current directory's PDFs appear as cards. With **Include
+   subfolders** on, nested PDFs are included; the search field filters by
+   title/path. Covers load lazily from page one; a corrupt/encrypted PDF keeps
+   the PDF placeholder.
 8. Click a book card: the view switches to Files with that PDF selected.
 9. Remove the mount containing the current file: the selection clears and the
    location list/empty state recover.

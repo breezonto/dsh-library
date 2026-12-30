@@ -108,13 +108,16 @@ shows PDF books in a cover gallery. The Host half serves a same-origin
 - **Change the mounted-directory API:** edit `host/files.js` /
   `host/routes.js`, add a test in `test/library.test.mjs`, and update
   `docs/ARCHITECTURE.md`.
-- **Add a tool/action to the Library UI:** edit `LibraryPage`'s header
-  (`header`) or the Books toolbar. The header keeps the Library title fixed on
-  the left and groups the view/directory controls with the selected filename,
-  type badge, Edit/Preview switch, and Save in a right-aligned action group (do
-  not reintroduce a separate file bar); the PDF toolbar remains inside
-  `PdfViewer`. Keep UI state in React hooks; use `apiJson`/`fetchBytes` for
-  Host access and `t(...)` for visible text.
+- **Add a tool/action to the Library UI:** edit `LibraryPage`'s top bar
+  (`header`), the selected-file document header (`docBar`), or the Books
+  toolbar. Keep the layers separate: the top bar holds only the Library title
+  and **Directories**; the **Files**/**Books** view switch lives in the
+  directory sidebar (`DirectoryBrowser`, including its folded rail); a selected
+  file gets its own document header with the filename, type badge, and (text
+  files only) **Edit**/**Preview** and **Save**. Do not mix global controls and
+  file controls in one row; the PDF toolbar remains inside `PdfViewer`. Keep UI
+  state in React hooks; use `apiJson`/`fetchBytes` for Host access and `t(...)`
+  for visible text.
 - **Add a locale:** extend every dictionary in `client.js`'s `apply` and add
   `locale/<id>.json`; all locales fall back to English but new keys should be
   translated.

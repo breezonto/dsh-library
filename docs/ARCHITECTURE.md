@@ -114,9 +114,11 @@ serves module JavaScript, wasm, cmap, font, and text content types.
   with `uiWorkspace.listDirectory` / `createDirectory` as its source. The
   native `uiWorkspace.pickDirectory()` is only a fallback when the in-app
   dialog is unavailable. Saves through `PUT /api/library/settings`.
-- **`DirectoryBrowser`** — the foldable right sidebar: location list (mounts),
-  Up, refresh, current path, and one directory level of folders/files. It owns
-  no navigation state; `LibraryPage` owns `cwd`.
+- **`DirectoryBrowser`** — the foldable right sidebar: the **Files**/**Books**
+  view switch (segmented control when expanded, compact icon buttons in the
+  folded rail), location list (mounts), Up, refresh, current path, and one
+  directory level of folders/files. It owns no navigation state; `LibraryPage`
+  owns `cwd` and `view`.
 - **`BooksGallery` / `BookCard`** — the **Books** view. It lists PDFs under
   `cwd`, filters client-side by title/relative path, and lazily renders covers.
 - **PDF cover engine** — `loadPdfjs()` dynamically imports
@@ -136,13 +138,14 @@ serves module JavaScript, wasm, cmap, font, and text content types.
   for that panel).
 - **`LibraryPage`** — owns `view` (`files`/`books`), `cwd`, `selectedPath`,
   the settings dialog state, and the text draft/mode/saving state. The top
-  Library header has a fixed Library title and a right-aligned action group:
-  the **Files**/**Books** switch, **Directories**, and—when a file is
-  selected—the filename with a muted type badge, the Edit/Preview switch, and
-  **Save**; the PDF toolbar stays inside `PdfViewer`. The page keeps `cwd`
-  inside the mounted directories, restores `dsh-library.lastCwd`, clears
-  selection when a mount is removed, and opens a book from the gallery by
-  switching to the file view.
+  Library bar holds only the Library title and **Directories**. The
+  **Files**/**Books** switch lives in the directory sidebar. When a file is
+  selected in Files view, a separate document header shows the filename and
+  type badge, plus **Edit**/**Preview** and **Save** for text files; binary
+  files show only the identity, and the PDF toolbar stays inside `PdfViewer`.
+  The page keeps `cwd` inside the mounted directories, restores
+  `dsh-library.lastCwd`, clears selection when a mount is removed, and opens a
+  book from the gallery by switching to the file view.
 - **`LibraryBoundary`** — error boundary; a render error shows a message
   instead of blanking the panel.
 - **`ZoomImage`** — image preview with bounded zoom/pan.
@@ -174,7 +177,7 @@ File open (click a file, or a book card)
        ├─ text: draft/savedText, Edit textarea, Preview renderer
        │        Save → PUT /file (JSON {content})
        └─ binary: image Blob URL → ZoomImage; PDF bytes → PdfViewer (PDF.js
-          canvas + plugin toolbar); Edit/Save disabled
+          canvas + plugin toolbar); text-only Edit/Preview/Save hidden
 
 Books view
   └─ useBooks GET /books?path=<cwd>&recursive=<0|1>

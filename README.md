@@ -43,7 +43,8 @@ cover gallery.
   width/page, rotate, single-page/vertical-continuous/horizontal-continuous
   modes (switch at the bottom-right), contents/thumbnails sidebar, download,
   print, fullscreen, drag-to-pan, and keyboard shortcuts. Raster images render
-  in a pan/zoom view. Edit and Save are disabled for both.
+  in a pan/zoom view. The text-only Edit/Preview/Save controls are hidden for
+  both.
 - **PDF book gallery** — the **Books** view scans the current directory for
   PDFs (optionally recursively), renders each first page as a cover thumbnail
   with PDF.js, and offers title/path search. Clicking a book opens it in the
@@ -81,12 +82,13 @@ this directory (`install_bundle`).
 2. Click **Directories**, then **Browse…** (or type an absolute path) to add
    one or more library directories. **Done** closes the dialog.
 3. In the **Files** view, pick a directory in the right sidebar and click a
-   file to open it. The selected file's name and type badge, **Edit** /
-   **Preview**, and **Save** controls are grouped on the right side of the top
-   Library bar; the PDF viewer keeps its own toolbar below it.
-4. Switch to **Books** to see PDFs under the current directory as a cover
-   gallery. Use **Include subfolders** to change the scan scope and the search
-   field to filter. Click a cover (or card) to open that PDF.
+   file to open it. A document header above the file shows the filename and
+   type badge; text files also get **Edit** / **Preview** and **Save** there.
+   The PDF viewer keeps its own toolbar below it.
+4. Use the **Files** / **Books** switch at the top of the right sidebar to see
+   PDFs under the current directory as a cover gallery. Use **Include
+   subfolders** to change the scan scope and the search field to filter. Click a
+   cover (or card) to open that PDF.
 5. In the PDF viewer, use the toolbar for page navigation, zoom, fit width/page,
    rotate, download, print, and fullscreen. The sidebar switches between
    **Contents** (the document outline) and **Thumbnails**. The mode switch in the

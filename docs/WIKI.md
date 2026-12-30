@@ -30,6 +30,10 @@ In DSH's JSON storage unit named `library`, under
 No. The browser sends the text to the Host's `PUT /api/library/file` route and
 the Host writes it atomically. No terminal is involved.
 
+**Where do I switch between Files and Books?**
+Use the **Files**/**Books** switch at the top of the right directory sidebar.
+It stays available in the folded sidebar rail as compact icon buttons.
+
 **How does the book gallery get covers?**
 The **Books** view fetches each PDF's bytes, then lazily imports the vendored
 PDF.js module (served by the Host) and renders page 1 to a canvas. The result
