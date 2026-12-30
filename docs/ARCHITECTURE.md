@@ -127,12 +127,15 @@ serves module JavaScript, wasm, cmap, font, and text content types.
 - **`LibraryBoundary`** — error boundary; a render error shows a message
   instead of blanking the panel.
 - **`ZoomImage`** — image preview with bounded zoom/pan.
-- **`PdfViewer`** — PDF preview with PDF.js: renders the current page to a
-  canvas, with the plugin's own toolbar for page navigation (`‹`, page input,
-  `/ total`, `›`) and zoom (`−`, fit-width percentage, `+`). The browser's
-  built-in PDF viewer/toolbar is never shown. Fit-to-width tracks the panel
-  width; the canvas is rendered at device-pixel ratio and superseded renders
-  are cancelled.
+- **`PdfViewer` / `PdfThumbnail`** — PDF preview with PDF.js: renders the
+  current page to a canvas, with the plugin's own toolbar for page navigation
+  (`‹`, page input, `/ total`, `›`), wheel/button zoom, fit width/page, rotate,
+  download, print, fullscreen, and keyboard shortcuts. A toggleable sidebar has
+  two tabs: the PDF document outline (resolved to pages) and lazily rendered
+  page thumbnails (`PdfThumbnail`, `IntersectionObserver`). The browser's
+  built-in PDF viewer/toolbar is never shown. The canvas renders at device-pixel
+  ratio; fit tracks the panel size; superseded renders are cancelled; printing
+  renders pages into a separate window so the main surface stays plugin-owned.
 - **Locales** — all visible text uses `t(...)`, with 8 dictionaries in
   `client.js` and translated metadata in `locale/*.json`.
 

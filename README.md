@@ -32,9 +32,10 @@ and shows PDF books in a cover gallery.
   replacement, same directory, no terminal). PDFs and images remain
   preview-only.
 - **PDF and image previews** — `.pdf` files render with PDF.js in a canvas
-  viewer that uses the Library's own page/zoom toolbar (no browser PDF
-  controls); raster images render in a pan/zoom view. Edit and Save are
-  disabled for both.
+  viewer that uses the Library's own controls (no browser PDF chrome): page
+  navigation, wheel/button zoom, fit width/page, rotate, contents/thumbnails
+  sidebar, download, print, fullscreen, drag-to-pan, and keyboard shortcuts.
+  Raster images render in a pan/zoom view. Edit and Save are disabled for both.
 - **PDF book gallery** — the **Books** view scans the current directory for
   PDFs (optionally recursively), renders each first page as a cover thumbnail
   with PDF.js, and offers title/path search. Clicking a book opens it in the
@@ -50,8 +51,8 @@ and shows PDF books in a cover gallery.
 - The Web GUI, the `storage` backend, and the `webServer` service (all ship
   with DSH).
 - A browser that supports ES module dynamic imports and module Workers (for
-  the PDF cover gallery). The file viewer and editor work without them; only
-  the covers fall back to a placeholder.
+  the PDF viewer and cover gallery). Text editing works without them; the PDF
+  viewer shows an error and covers fall back to a placeholder.
 
 ## Install
 
@@ -73,7 +74,11 @@ this directory (`install_bundle`).
 4. Switch to **Books** to see PDFs under the current directory as a cover
    gallery. Use **Include subfolders** to change the scan scope and the search
    field to filter. Click a cover (or card) to open that PDF.
-5. Return to **Directories** at any time to add or remove mounts. Removing the
+5. In the PDF viewer, use the toolbar for page navigation, zoom, fit width/page,
+   rotate, download, print, and fullscreen. The sidebar switches between
+   **Contents** (the document outline) and **Thumbnails**. The mouse wheel
+   zooms around the pointer, dragging pans, and ←/→ or Home/End change pages.
+6. Return to **Directories** at any time to add or remove mounts. Removing the
    directory containing the current file closes that file.
 
 ## Architecture
@@ -105,6 +110,8 @@ and [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for extension recipes.
   mounted directory are refused (including directory links). The mounted path
   itself may be a link.
 - **PDFs and images are preview-only.** There is no binary editing or save.
+- **The PDF viewer renders pages as a canvas.** In-document search and
+  selectable text are not implemented yet; use **Download** for those.
 - **Book titles come from filenames.** PDF metadata is not read yet, so the
   title is the filename without `.pdf`.
 - **Covers are cached in memory** for the current page session and come from

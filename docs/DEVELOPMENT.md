@@ -151,7 +151,9 @@ mount.
   `GlobalWorkerOptions.workerSrc`. `renderBookCover` calls `getDocument` with
   cMap/standardFont/wasm URLs, renders page 1 to a canvas, and returns a JPEG
   data URL. `PdfViewer` shares the same loader/options and renders the current
-  page (with the plugin's own toolbar) instead of an `<iframe>`.
+  page (with the plugin's own toolbar, wheel zoom, outline/thumbnail sidebar,
+  rotate, download, print, fullscreen, and keyboard shortcuts) instead of an
+  `<iframe>`. `PdfThumbnail` renders sidebar previews lazily.
 - Covers are limited to 2 concurrent renders and cached in memory by
   path/size/mtime. Cards observe visibility with `IntersectionObserver`.
 - If you update PDF.js, copy the matching assets and keep the version noted in

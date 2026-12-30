@@ -38,6 +38,14 @@ the file view.
 The gallery currently derives titles from the filename (without `.pdf`). PDF
 metadata extraction is a planned enhancement.
 
+**How do I read a PDF?**
+PDFs open in the Library's own canvas viewer. The toolbar has a sidebar toggle,
+page navigation (`‹`, page number, `›`), zoom controls, fit page, rotate,
+download, print, and fullscreen. The sidebar has **Contents** (the PDF's
+document outline) and **Thumbnails** tabs. The mouse wheel zooms around the
+pointer; drag the page to pan; press ←/→ or Home/End to change pages, `+`/`-`
+to zoom, `0` to fit width, and `f` for fullscreen while the viewer has focus.
+
 **What happens to hidden files, `node_modules`, and symlinks?**
 They are not listed or scanned. Hidden names are skipped; common build and
 dependency folders are excluded; symbolic links are refused as traversal
@@ -66,6 +74,8 @@ No. It filters by book title and relative path. The scan is filename-based.
 - Files over 64 MiB are refused by the read route; text writes are capped at
   16 MiB.
 - PDFs and images are preview-only (no binary editing or save).
+- The PDF viewer renders pages as a canvas; in-document search and selectable
+  text are not implemented yet.
 - No file creation, rename, or delete yet.
 - Unsaved editor changes are discarded when switching files.
 - The editor is a plain textarea (syntax highlighting is in Preview only).
