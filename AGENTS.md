@@ -91,8 +91,9 @@ same-origin `/api/library` API; the Client half is a static browser bundle.
   needed because `/api/library/file` serves bytes for any file in a mount.
 - **Add a binary preview kind:** add a `FILE_TYPES` entry with
   `{ binary: true, kind, match }`, extend `binaryMimeFor` with its MIME, and
-  add a body branch in `LibraryPage` that renders from `fileText.data` via
-  `useObjectUrl`. The `binary` flag forces Preview and disables Edit/Save.
+  add a body branch in `LibraryPage` that renders from `fileText.data` (PDFs
+  feed `PdfViewer`; images use `useObjectUrl`). The `binary` flag forces Preview
+  and disables Edit/Save.
 - **Change the mounted-directory API:** edit `host/files.js` /
   `host/routes.js`, add a test in `test/library.test.mjs`, and update
   `docs/ARCHITECTURE.md`.

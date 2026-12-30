@@ -14,25 +14,29 @@ so editing must be disabled rather than silently corrupting the file.
 
 ## Acceptance criteria
 
-- Selecting a `.pdf` in the directory browser renders it inline in the browser's PDF
-  viewer (a `Blob` URL loaded into an `<iframe>`).
+- Selecting a `.pdf` in the directory browser renders it inline with PDF.js in a
+  canvas viewer whose page-navigation and zoom controls belong to the plugin
+  (the browser's built-in PDF viewer/toolbar is not used).
 - Selecting a raster image (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.bmp`,
   `.ico`, `.avif`) renders it inline in an `<img>`.
 - The file-type label shows **PDF** or **Image** accordingly.
 - The **Edit** button is disabled and the view is forced to **Preview** mode.
 - The **Save** button is disabled for binary files.
 - Selecting a text file afterwards restores normal Edit/Preview/Save behavior.
-- The blob URL is revoked when the file changes or the panel unmounts (no leak).
+- The image blob URL is revoked when the file changes or the panel unmounts
+  (no leak); the PDF document and any in-flight render are destroyed/cancelled
+  when the viewer unmounts or the file changes.
 
 ## Design notes / constraints
 
 - **No binary decode to text.** `useFileContent(path, binary)` returns the raw
   byte buffer (`data`) alongside the UTF-8 `text` for text files; binary
   branches use `data` and skip decoding.
-- **Rendering is delegated to the browser.** A `Blob(mime)` →
-  `URL.createObjectURL` is loaded into an `<iframe>` (PDF) or `<img>` (image),
-  so no PDF/image library dependency and no build step (still
-  static-bundle-safe: only `require('react')`).
+- **Rendering.** Images use a `Blob(mime)` → `URL.createObjectURL` in an
+  `<img>`. PDFs use the vendored PDF.js module to render the current page to a
+  `<canvas>`; page navigation and zoom are plugin-owned `ce-*` widgets, so the
+  browser's PDF viewer UI never appears. The bundle stays build-free and
+  static-bundle-safe (only `require('react')`).
 - **`FILE_TYPES` gained a `binary` flag and a `kind`.** Binary entries are
   `{ id, label, match, binary: true, kind }` with no `render`; `binaryMimeFor`
   maps a binary type + filename to a MIME type. The `binary` flag is what

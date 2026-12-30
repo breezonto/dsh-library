@@ -31,8 +31,8 @@ comes near the viewport, with at most two PDFs rendering at once.
 **Why does a book have a PDF placeholder instead of a cover?**
 The PDF may be encrypted, malformed, larger than the 64 MiB read limit, or the
 browser may not support module Workers/dynamic imports. The placeholder keeps
-the card clickable; the file still opens in the browser's PDF viewer from the
-file view.
+the card clickable; the file still opens in the Library's own PDF viewer from
+the file view.
 
 **Why is a book title just the file name?**
 The gallery currently derives titles from the filename (without `.pdf`). PDF

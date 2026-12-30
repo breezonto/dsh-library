@@ -113,8 +113,9 @@ mount.
 - Text type: `render(text)` → React element(s), called only in Preview mode and
   wrapped in a try/catch by the view.
 - Binary type: `binary: true` + `kind` and **no** `render`. The view renders it
-  from `fileText.data` and disables Edit/Save. PDF (`kind: 'pdf'` → `<iframe>`)
-  and image (`kind: 'image'` → `ZoomImage`) are the reference implementations.
+  from `fileText.data` and disables Edit/Save. PDF (`kind: 'pdf'` →
+  `PdfViewer`) and image (`kind: 'image'` → `ZoomImage`) are the reference
+  implementations.
 - Renderers use `React.createElement` (no JSX) and theme tokens
   (`var(--dsw-alias-*)`).
 
@@ -122,8 +123,9 @@ mount.
 
 1. Add the `FILE_TYPES` entry with `binary: true` and a `kind`.
 2. Extend `binaryMimeFor(type, name)` with the MIME.
-3. Add a body branch in `LibraryPage` (or `ZoomImage`) that uses
-   `useObjectUrl(fileText.data, mime)`.
+3. Add a body branch in `LibraryPage` (or a dedicated viewer such as
+   `ZoomImage`/`PdfViewer`). Images use `useObjectUrl(fileText.data, mime)`;
+   PDFs pass the bytes to `PdfViewer`.
 4. If the Host should refuse writes to this kind, add its extension to
    `BINARY_WRITE_EXTENSIONS` in `host/files.js` and cover it in the tests.
 
@@ -148,7 +150,8 @@ mount.
 - The Client's `loadPdfjs()` imports `pdf.min.mjs` lazily and sets
   `GlobalWorkerOptions.workerSrc`. `renderBookCover` calls `getDocument` with
   cMap/standardFont/wasm URLs, renders page 1 to a canvas, and returns a JPEG
-  data URL.
+  data URL. `PdfViewer` shares the same loader/options and renders the current
+  page (with the plugin's own toolbar) instead of an `<iframe>`.
 - Covers are limited to 2 concurrent renders and cached in memory by
   path/size/mtime. Cards observe visibility with `IntersectionObserver`.
 - If you update PDF.js, copy the matching assets and keep the version noted in

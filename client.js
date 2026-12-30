@@ -6,12 +6,11 @@
  * and a file-type label shows the detected renderer. File types are a small
  * extensible registry so JSON, XML, CSV etc. can be added later without touching
  * the editor shell. Binary types (PDF, images) set `binary: true`: PDF renders
- * from the raw bytes (a Blob URL in an <iframe>), and images render in Preview
- * or on an infinite pan/zoom canvas in Edit mode.
+ * with a PDF.js canvas and the plugin's own toolbar, and images render in
+ * Preview or on an infinite pan/zoom canvas in Edit mode.
  *
- * Reads go through the `workspaceFiles` Remote namespace; saves go through the
- * terminal controller (the only client-accessible write path). Nothing here
- * imports a Harness Client package as a module.
+ * Reads and writes go through the same-origin `/api/library` Host API. Nothing
+ * here imports a Harness Client package as a module.
  */
 
 window.__ModuleLoader__.load({
@@ -86,9 +85,15 @@ window.__ModuleLoader__.load({
       '.ce-table th{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);font-weight:600;position:sticky;top:0;}',
       '.ce-table tbody tr:nth-child(even){background:var(--dsw-alias-bg-layer-1);}',
       '.ce-table tbody tr:hover{background:var(--dsw-alias-interactive-bg-hover);}',
-      // ---- Binary preview (PDF + images) ----
+      // ---- PDF viewer (PDF.js canvas + plugin toolbar) ----
       '.ce-pdf-view{flex:1;min-height:0;box-sizing:border-box;display:flex;flex-direction:column;background:var(--dsw-alias-bg-layer-1);}',
-      '.ce-pdf{flex:1;min-height:0;width:100%;border:none;display:block;background:#fff;}',
+      '.ce-pdf-toolbar{flex:none;display:flex;align-items:center;gap:6px;box-sizing:border-box;padding:6px 10px;border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);}',
+      '.ce-input.ce-pdf-page{flex:none;width:58px;padding:0 4px;text-align:center;}',
+      '.ce-pdf-total{flex:none;font-size:12px;line-height:20px;color:var(--dsw-alias-label-secondary);white-space:nowrap;}',
+      '.ce-pdf-spacer{flex:1;min-width:0;}',
+      '.ce-pdf-scroll{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:16px;}',
+      '.ce-pdf-scroll:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-2px;}',
+      '.ce-pdf-canvas{display:block;margin:0 auto;background:#fff;box-shadow:0 0 0 1px var(--dsw-alias-border-l1),0 4px 16px rgba(0,0,0,0.18);}',
       // ---- Image preview (centered, zoom + pan) ----
       '.ce-zoom{position:relative;flex:1;min-height:0;overflow:hidden;background:var(--dsw-alias-bg-layer-1);touch-action:none;cursor:grab;user-select:none;}',
       '.ce-zoom:active{cursor:grabbing;}',
@@ -522,8 +527,8 @@ window.__ModuleLoader__.load({
         id: 'pdf',
         label: 'PDF',
         match: (name) => /\.pdf$/i.test(name),
-        // Binary file: no text renderer. The view renders it via a Blob URL in
-        // an <iframe> (the browser's built-in viewer) and disables Edit/Save.
+        // Binary file: no text renderer. The view renders pages with PDF.js in
+        // a canvas viewer with the plugin's own toolbar and disables Edit/Save.
         binary: true,
         kind: 'pdf',
       },
@@ -813,7 +818,7 @@ window.__ModuleLoader__.load({
       return state;
     }
 
-    // ---- Blob URL for binary previews (PDF and images) ----
+    // ---- Blob URL for image previews ----
     function useObjectUrl(data, mime) {
       const [url, setUrl] = React.useState(null);
       React.useEffect(() => {
@@ -1482,6 +1487,251 @@ window.__ModuleLoader__.load({
 
     }
 
+    // ---- PDF viewer (PDF.js canvas + plugin toolbar) ----
+    // PDFs render into our own canvas instead of an <iframe>, so the browser's
+    // built-in PDF toolbar never appears. Page navigation and zoom live in a
+    // `ce-pdf-toolbar` built from the same widgets as the image viewer.
+    const PDF_MIN_SCALE = 0.1;
+    const PDF_MAX_SCALE = 8;
+    const PDF_ZOOM_STEP = 1.25;
+    const PDF_VIEW_PADDING = 16;
+
+    function clampPdfScale(value) {
+      if (!Number.isFinite(value)) return 1;
+      return Math.min(PDF_MAX_SCALE, Math.max(PDF_MIN_SCALE, value));
+    }
+
+    function PdfViewer(props) {
+      const { data, name, t } = props;
+      const [loadState, setLoadState] = React.useState({ status: 'loading', numPages: 0, error: null });
+      const [pageNumber, setPageNumber] = React.useState(1);
+      const [pageInput, setPageInput] = React.useState('1');
+      const [pageInfo, setPageInfo] = React.useState(null);
+      const [pageError, setPageError] = React.useState(null);
+      const [scale, setScale] = React.useState(1);
+      const [fitMode, setFitMode] = React.useState('fit');
+      const docRef = React.useRef(null);
+      const scrollRef = React.useRef(null);
+      const canvasRef = React.useRef(null);
+      const renderRef = React.useRef(null);
+
+      // Load the document once per byte payload. A copy of the bytes is handed
+      // to PDF.js because the worker may take ownership of the buffer.
+      React.useEffect(() => {
+        let cancelled = false;
+        let loadingTask = null;
+        let document = null;
+        setLoadState({ status: 'loading', numPages: 0, error: null });
+        setPageInfo(null);
+        setPageError(null);
+        setPageNumber(1);
+        setPageInput('1');
+        setFitMode('fit');
+        (async () => {
+          if (data == null) throw new Error('No PDF data.');
+          const pdfjs = await loadPdfjs();
+          if (cancelled) return;
+          loadingTask = pdfjs.getDocument({
+            data: new Uint8Array(data.slice(0)),
+            cMapUrl: PDFJS_BASE + 'cmaps/',
+            cMapPacked: true,
+            standardFontDataUrl: PDFJS_BASE + 'standard_fonts/',
+            wasmUrl: PDFJS_BASE + 'wasm/',
+            useWorkerFetch: true,
+            isEvalSupported: false,
+            enableXfa: false,
+          });
+          document = await loadingTask.promise;
+          if (cancelled) return;
+          docRef.current = document;
+          setLoadState({ status: 'ready', numPages: document.numPages, error: null });
+        })().catch((error) => {
+          if (cancelled) return;
+          setLoadState({ status: 'error', numPages: 0, error: errorText(error) });
+        });
+        return () => {
+          cancelled = true;
+          try { renderRef.current?.cancel?.(); } catch { /* noop */ }
+          if (document != null) {
+            document.destroy().catch(() => {});
+            if (docRef.current === document) docRef.current = null;
+          } else if (loadingTask != null) {
+            loadingTask.destroy().catch(() => {});
+          }
+        };
+      }, [data]);
+
+      // Load the requested page and its base geometry.
+      React.useEffect(() => {
+        if (loadState.status !== 'ready') return undefined;
+        const document = docRef.current;
+        if (document == null) return undefined;
+        let cancelled = false;
+        setPageInfo(null);
+        setPageError(null);
+        document.getPage(pageNumber).then((page) => {
+          if (cancelled) return;
+          const base = page.getViewport({ scale: 1 });
+          if (!(base.width > 0) || !(base.height > 0)) throw new Error('PDF page has no size.');
+          setPageInfo({ number: pageNumber, page, width: base.width, height: base.height });
+        }).catch((error) => {
+          if (!cancelled) setPageError(errorText(error));
+        });
+        return () => { cancelled = true; };
+      }, [loadState.status, pageNumber]);
+
+      const applyFit = React.useCallback(() => {
+        const viewport = scrollRef.current;
+        const info = pageInfo;
+        if (viewport == null || info == null || !(info.width > 0)) return;
+        const available = Math.max(1, viewport.clientWidth - PDF_VIEW_PADDING * 2);
+        setScale(clampPdfScale(available / info.width));
+      }, [pageInfo]);
+
+      // Fit-to-width follows the available width until the user zooms manually.
+      React.useEffect(() => {
+        if (loadState.status !== 'ready' || pageInfo == null || fitMode !== 'fit') return undefined;
+        const viewport = scrollRef.current;
+        if (viewport == null) return undefined;
+        applyFit();
+        if (typeof ResizeObserver === 'function') {
+          const observer = new ResizeObserver(() => applyFit());
+          observer.observe(viewport);
+          return () => observer.disconnect();
+        }
+        window.addEventListener('resize', applyFit);
+        return () => window.removeEventListener('resize', applyFit);
+      }, [loadState.status, pageInfo, fitMode, applyFit]);
+
+      // Render the current page into the canvas; cancel superseded renders.
+      React.useEffect(() => {
+        if (pageInfo == null) return undefined;
+        const canvas = canvasRef.current;
+        if (canvas == null) return undefined;
+        const page = pageInfo.page;
+        const pixelRatio = Math.max(1, window.devicePixelRatio || 1);
+        const viewport = page.getViewport({ scale: scale * pixelRatio });
+        canvas.width = Math.max(1, Math.ceil(viewport.width));
+        canvas.height = Math.max(1, Math.ceil(viewport.height));
+        canvas.style.width = Math.max(1, Math.round(viewport.width / pixelRatio)) + 'px';
+        canvas.style.height = Math.max(1, Math.round(viewport.height / pixelRatio)) + 'px';
+        try { renderRef.current?.cancel?.(); } catch { /* noop */ }
+        let task;
+        try {
+          task = page.render({ canvas, viewport, background: '#ffffff' });
+        } catch (error) {
+          setPageError(errorText(error));
+          return undefined;
+        }
+        renderRef.current = task;
+        task.promise.then(() => {
+          if (renderRef.current === task) renderRef.current = null;
+        }).catch((error) => {
+          if (renderRef.current === task) renderRef.current = null;
+          if (error != null && error.name === 'RenderingCancelledException') return;
+          setPageError(errorText(error));
+        });
+        return () => {
+          if (renderRef.current === task) renderRef.current = null;
+          try { task.cancel(); } catch { /* noop */ }
+        };
+      }, [pageInfo, scale]);
+
+      const numPages = loadState.numPages;
+      const goToPage = (value) => {
+        if (numPages < 1) return;
+        const next = Math.min(numPages, Math.max(1, value));
+        setPageNumber(next);
+        setPageInput(String(next));
+      };
+      const commitPageInput = () => {
+        const parsed = Number.parseInt(pageInput, 10);
+        if (Number.isFinite(parsed)) goToPage(parsed);
+        else setPageInput(String(pageNumber));
+      };
+      const zoomBy = (factor) => {
+        setFitMode('manual');
+        setScale((current) => clampPdfScale(current * factor));
+      };
+      const fitToWidth = () => {
+        setFitMode('fit');
+        applyFit();
+      };
+
+      let body;
+      if (loadState.status === 'loading') {
+        body = h('div', { className: 'ce-status' }, t('pdf.loading'));
+      } else if (loadState.status === 'error') {
+        body = h('div', { className: 'ce-status ce-status-error' },
+          t('pdf.error') + (loadState.error ? ': ' + loadState.error : ''));
+      } else if (pageError != null) {
+        body = h('div', { className: 'ce-status ce-status-error' }, t('pdf.error') + ': ' + pageError);
+      } else if (pageInfo == null) {
+        body = h('div', { className: 'ce-status' }, t('pdf.loading'));
+      } else {
+        body = h('div', {
+          className: 'ce-pdf-scroll', ref: scrollRef, tabIndex: 0,
+          'aria-label': name,
+        },
+          h('canvas', { className: 'ce-pdf-canvas', ref: canvasRef, 'aria-label': name }));
+      }
+
+      return h('div', { className: 'ce-pdf-view' },
+        loadState.status === 'ready'
+          ? h('div', { className: 'ce-pdf-toolbar' },
+              h('button', {
+                type: 'button', className: 'ce-zoom-btn',
+                disabled: pageNumber <= 1,
+                title: t('pdf.prevPage'), 'aria-label': t('pdf.prevPage'),
+                onClick: () => goToPage(pageNumber - 1),
+              }, '‹'),
+              h('input', {
+                type: 'number', className: 'ce-input ce-pdf-page',
+                min: 1, max: numPages, step: 1, value: pageInput,
+                'aria-label': t('pdf.pageNumber'),
+                onChange: (event) => {
+                  const value = event.target.value;
+                  setPageInput(value);
+                  const parsed = Number.parseInt(value, 10);
+                  if (Number.isFinite(parsed) && parsed >= 1 && parsed <= numPages) setPageNumber(parsed);
+                },
+                onBlur: () => setPageInput(String(pageNumber)),
+                onKeyDown: (event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    commitPageInput();
+                  }
+                },
+              }),
+              h('span', { className: 'ce-pdf-total' }, '/ ' + numPages),
+              h('button', {
+                type: 'button', className: 'ce-zoom-btn',
+                disabled: pageNumber >= numPages,
+                title: t('pdf.nextPage'), 'aria-label': t('pdf.nextPage'),
+                onClick: () => goToPage(pageNumber + 1),
+              }, '›'),
+              h('span', { className: 'ce-pdf-spacer' }),
+              h('button', {
+                type: 'button', className: 'ce-zoom-btn',
+                title: t('zoom.zoomOut'), 'aria-label': t('zoom.zoomOut'),
+                disabled: scale <= PDF_MIN_SCALE,
+                onClick: () => zoomBy(1 / PDF_ZOOM_STEP),
+              }, '−'),
+              h('button', {
+                type: 'button', className: 'ce-zoom-pct',
+                title: t('pdf.fitWidth'), 'aria-label': t('pdf.fitWidth'),
+                onClick: fitToWidth,
+              }, Math.round(scale * 100) + '%'),
+              h('button', {
+                type: 'button', className: 'ce-zoom-btn',
+                title: t('zoom.zoomIn'), 'aria-label': t('zoom.zoomIn'),
+                disabled: scale >= PDF_MAX_SCALE,
+                onClick: () => zoomBy(PDF_ZOOM_STEP),
+              }, '+'))
+          : null,
+        body);
+    }
+
     // ---- The Library editor panel ----
     function LibraryPage(props) {
       const { t } = props;
@@ -1531,7 +1781,10 @@ window.__ModuleLoader__.load({
       const fileText = useFileContent(selectedPath, isBinary);
       const fileCurrent = selectedPath != null && fileText.absolutePath === selectedPath;
       const fileStatus = selectedPath == null ? 'idle' : fileCurrent ? fileText.status : 'loading';
-      const objectUrl = useObjectUrl(fileCurrent ? fileText.data : null, binaryMime);
+      // Only image previews need an object URL; PDFs render from the bytes.
+      const objectUrl = useObjectUrl(
+        binaryKind === 'image' && fileCurrent ? fileText.data : null,
+        binaryKind === 'image' ? binaryMime : null);
 
       React.useEffect(() => {
         fileKeyRef.current = selectedPath != null && fileStatus === 'ready' ? selectedPath : null;
@@ -1610,8 +1863,7 @@ window.__ModuleLoader__.load({
         } else if (binaryKind === 'image') {
           body = h(ZoomImage, { key: objectUrl, src: objectUrl, alt: selectedName, t });
         } else {
-          body = h('div', { className: 'ce-pdf-view' },
-            h('iframe', { className: 'ce-pdf', src: objectUrl, title: selectedName, 'aria-label': selectedName }));
+          body = h(PdfViewer, { data: fileText.data, name: selectedName, t });
         }
       } else if (mode === 'edit') {
         body = h('textarea', {
@@ -1770,6 +2022,12 @@ window.__ModuleLoader__.load({
             'zoom.zoomIn': 'Zoom in',
             'zoom.zoomOut': 'Zoom out',
             'zoom.fit': 'Fit to view',
+            'pdf.loading': 'Loading PDF…',
+            'pdf.error': 'Could not display this PDF.',
+            'pdf.prevPage': 'Previous page',
+            'pdf.nextPage': 'Next page',
+            'pdf.pageNumber': 'Page number',
+            'pdf.fitWidth': 'Fit to width',
             'mode.edit': 'Edit',
             'mode.preview': 'Preview',
             'mode.editDisabled': 'This file is preview-only.',
@@ -1822,6 +2080,12 @@ window.__ModuleLoader__.load({
             'zoom.zoomIn': 'Acercar',
             'zoom.zoomOut': 'Alejar',
             'zoom.fit': 'Ajustar a la vista',
+            'pdf.loading': 'Cargando PDF…',
+            'pdf.error': 'No se pudo mostrar este PDF.',
+            'pdf.prevPage': 'Página anterior',
+            'pdf.nextPage': 'Página siguiente',
+            'pdf.pageNumber': 'Número de página',
+            'pdf.fitWidth': 'Ajustar al ancho',
             'mode.edit': 'Editar',
             'mode.preview': 'Vista previa',
             'mode.editDisabled': 'Este archivo es de solo vista previa.',
@@ -1874,6 +2138,12 @@ window.__ModuleLoader__.load({
             'zoom.zoomIn': '放大',
             'zoom.zoomOut': '缩小',
             'zoom.fit': '适应视图',
+            'pdf.loading': '正在加载 PDF…',
+            'pdf.error': '无法显示此 PDF。',
+            'pdf.prevPage': '上一页',
+            'pdf.nextPage': '下一页',
+            'pdf.pageNumber': '页码',
+            'pdf.fitWidth': '适应宽度',
             'mode.edit': '编辑',
             'mode.preview': '预览',
             'mode.editDisabled': '此文件仅支持预览。',
@@ -1926,6 +2196,12 @@ window.__ModuleLoader__.load({
             'zoom.zoomIn': '拡大',
             'zoom.zoomOut': '縮小',
             'zoom.fit': '表示に合わせる',
+            'pdf.loading': 'PDF を読み込み中…',
+            'pdf.error': 'この PDF を表示できませんでした。',
+            'pdf.prevPage': '前のページ',
+            'pdf.nextPage': '次のページ',
+            'pdf.pageNumber': 'ページ番号',
+            'pdf.fitWidth': '幅に合わせる',
             'mode.edit': '編集',
             'mode.preview': 'プレビュー',
             'mode.editDisabled': 'このファイルはプレビューのみです。',
@@ -1978,6 +2254,12 @@ window.__ModuleLoader__.load({
             'zoom.zoomIn': 'Zoom avant',
             'zoom.zoomOut': 'Zoom arrière',
             'zoom.fit': 'Ajuster à la vue',
+            'pdf.loading': 'Chargement du PDF…',
+            'pdf.error': 'Impossible d’afficher ce PDF.',
+            'pdf.prevPage': 'Page précédente',
+            'pdf.nextPage': 'Page suivante',
+            'pdf.pageNumber': 'Numéro de page',
+            'pdf.fitWidth': 'Ajuster à la largeur',
             'mode.edit': 'Modifier',
             'mode.preview': 'Aperçu',
             'mode.editDisabled': 'Ce fichier est en lecture seule.',
@@ -2030,6 +2312,12 @@ window.__ModuleLoader__.load({
             'zoom.zoomIn': 'Vergrößern',
             'zoom.zoomOut': 'Verkleinern',
             'zoom.fit': 'An Ansicht anpassen',
+            'pdf.loading': 'PDF wird geladen…',
+            'pdf.error': 'Dieses PDF konnte nicht angezeigt werden.',
+            'pdf.prevPage': 'Vorherige Seite',
+            'pdf.nextPage': 'Nächste Seite',
+            'pdf.pageNumber': 'Seitennummer',
+            'pdf.fitWidth': 'An Breite anpassen',
             'mode.edit': 'Bearbeiten',
             'mode.preview': 'Vorschau',
             'mode.editDisabled': 'Diese Datei ist nur zur Vorschau verfügbar.',
@@ -2082,6 +2370,12 @@ window.__ModuleLoader__.load({
             'zoom.zoomIn': 'Увеличить',
             'zoom.zoomOut': 'Уменьшить',
             'zoom.fit': 'По размеру окна',
+            'pdf.loading': 'Загрузка PDF…',
+            'pdf.error': 'Не удалось показать этот PDF.',
+            'pdf.prevPage': 'Предыдущая страница',
+            'pdf.nextPage': 'Следующая страница',
+            'pdf.pageNumber': 'Номер страницы',
+            'pdf.fitWidth': 'По ширине',
             'mode.edit': 'Правка',
             'mode.preview': 'Предпросмотр',
             'mode.editDisabled': 'Этот файл доступен только для просмотра.',
@@ -2134,6 +2428,12 @@ window.__ModuleLoader__.load({
             'zoom.zoomIn': 'Ampliar',
             'zoom.zoomOut': 'Reduzir',
             'zoom.fit': 'Ajustar à vista',
+            'pdf.loading': 'Carregando PDF…',
+            'pdf.error': 'Não foi possível exibir este PDF.',
+            'pdf.prevPage': 'Página anterior',
+            'pdf.nextPage': 'Próxima página',
+            'pdf.pageNumber': 'Número da página',
+            'pdf.fitWidth': 'Ajustar à largura',
             'mode.edit': 'Editar',
             'mode.preview': 'Pré-visualizar',
             'mode.editDisabled': 'Este arquivo é somente visualização.',

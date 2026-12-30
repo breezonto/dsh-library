@@ -16,10 +16,11 @@ browser (client.js)                          Host process (index.js + host/)
 │   ├─ DirectoryBrowser        │             │ host/settings.js → DSH storage    │
 │   ├─ useFileContent          │             │   (KV unit "library")             │
 │   ├─ BooksGallery/BookCard   │             │ vendor/pdfjs (PDF.js 6.3.289)     │
-│   └─ ZoomImage               │             └──────────────────────────────────┘
+│   ├─ ZoomImage               │             └──────────────────────────────────┘
+│   └─ PdfViewer               │
 └──────────────────────────────┘
         │ dynamic import /api/library/vendor/pdfjs/pdf.min.mjs
-        └──────────────────────────────────────────────────────────────▶ PDF cover
+        └──────────────────────────────────────────────▶ PDF covers + page viewer
 ```
 
 ## Host components
@@ -99,7 +100,7 @@ serves module JavaScript, wasm, cmap, font, and text content types.
 - **`useFileContent(path, binary)`** — fetches `/api/library/file`; decodes
   UTF-8 only for text types. Returns `{ status, text, data, absolutePath,
   error }`.
-- **`useObjectUrl`** — creates/revokes a Blob URL for PDF and image previews.
+- **`useObjectUrl`** — creates/revokes a Blob URL for image previews.
 - **`SettingsModal`** — manages the mounted directories: list, remove, typed
   path + **Add**, or **Browse…** through the reusable
   `directory.browser.dialog` Factory (`renderFactorySlot` + the standard prop)
@@ -126,6 +127,12 @@ serves module JavaScript, wasm, cmap, font, and text content types.
 - **`LibraryBoundary`** — error boundary; a render error shows a message
   instead of blanking the panel.
 - **`ZoomImage`** — image preview with bounded zoom/pan.
+- **`PdfViewer`** — PDF preview with PDF.js: renders the current page to a
+  canvas, with the plugin's own toolbar for page navigation (`‹`, page input,
+  `/ total`, `›`) and zoom (`−`, fit-width percentage, `+`). The browser's
+  built-in PDF viewer/toolbar is never shown. Fit-to-width tracks the panel
+  width; the canvas is rendered at device-pixel ratio and superseded renders
+  are cancelled.
 - **Locales** — all visible text uses `t(...)`, with 8 dictionaries in
   `client.js` and translated metadata in `locale/*.json`.
 
@@ -139,7 +146,8 @@ File open (click a file, or a book card)
   └─ useFileContent GET /file
        ├─ text: draft/savedText, Edit textarea, Preview renderer
        │        Save → PUT /file (JSON {content})
-       └─ binary: Blob URL → <iframe> (PDF) or ZoomImage; Edit/Save disabled
+       └─ binary: image Blob URL → ZoomImage; PDF bytes → PdfViewer (PDF.js
+          canvas + plugin toolbar); Edit/Save disabled
 
 Books view
   └─ useBooks GET /books?path=<cwd>&recursive=<0|1>

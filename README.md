@@ -31,8 +31,10 @@ and shows PDF books in a cover gallery.
 - **Save to disk** — writes text edits back through the Host API (atomic
   replacement, same directory, no terminal). PDFs and images remain
   preview-only.
-- **PDF and image previews** — `.pdf` files render in the browser's viewer;
-  raster images render in a pan/zoom view. Edit and Save are disabled for both.
+- **PDF and image previews** — `.pdf` files render with PDF.js in a canvas
+  viewer that uses the Library's own page/zoom toolbar (no browser PDF
+  controls); raster images render in a pan/zoom view. Edit and Save are
+  disabled for both.
 - **PDF book gallery** — the **Books** view scans the current directory for
   PDFs (optionally recursively), renders each first page as a cover thumbnail
   with PDF.js, and offers title/path search. Clicking a book opens it in the
@@ -87,7 +89,7 @@ The bundle has a real Host half now:
   `sidebar.panellist` and `main` slots. It renders the Library panel, the
   directory browser, the settings dialog, the editor/preview views, and the
   PDF book gallery. It reads/writes through `/api/library` and dynamically
-  imports the vendored PDF.js only when a cover is rendered.
+  imports the vendored PDF.js only when a cover or PDF page is rendered.
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full component map
 and [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for extension recipes.
