@@ -92,7 +92,7 @@ window.__ModuleLoader__.load({
       '.ce-input.ce-pdf-page{flex:none;width:58px;padding:0 4px;text-align:center;}',
       '.ce-pdf-total{flex:none;font-size:12px;line-height:20px;color:var(--dsw-alias-label-secondary);white-space:nowrap;}',
       '.ce-pdf-spacer{flex:1;min-width:0;}',
-      '.ce-pdf-body{flex:1;min-height:0;display:flex;}',
+      '.ce-pdf-body{position:relative;flex:1;min-height:0;display:flex;}',
       '.ce-pdf-sidebar{flex:none;width:220px;max-width:42%;box-sizing:border-box;overflow:auto;padding:8px 6px;border-right:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base);}',
       '.ce-pdf-tabs{display:flex;gap:4px;padding:2px 2px 8px;}',
       '.ce-pdf-tab{flex:1;box-sizing:border-box;padding:3px 6px;border:1px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-sm);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);font:inherit;font-size:11px;line-height:16px;cursor:pointer;}',
@@ -110,10 +110,19 @@ window.__ModuleLoader__.load({
       '.ce-pdf-thumb-canvas{display:block;width:132px;background:#fff;box-shadow:0 0 0 1px var(--dsw-alias-border-l1);}',
       '.ce-pdf-thumb-skeleton{width:132px;height:176px;background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1);border-radius:2px;}',
       '.ce-pdf-thumb-num{font-size:11px;line-height:15px;}',
-      '.ce-pdf-scroll{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:16px;cursor:grab;user-select:none;}',
+      '.ce-pdf-scroll{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:16px;cursor:grab;user-select:none;scrollbar-gutter:stable;}',
       '.ce-pdf-scroll:active{cursor:grabbing;}',
       '.ce-pdf-scroll:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-2px;}',
       '.ce-pdf-canvas{display:block;margin:0 auto;background:#fff;box-shadow:0 0 0 1px var(--dsw-alias-border-l1),0 4px 16px rgba(0,0,0,0.18);}',
+      '.ce-pdf-pages{display:flex;gap:16px;}',
+      '.ce-pdf-pages[data-orientation="vertical"]{flex-direction:column;align-items:stretch;}',
+      '.ce-pdf-pages[data-orientation="horizontal"]{flex-direction:row;align-items:flex-start;}',
+      '.ce-pdf-page-slot{flex:none;}',
+      '.ce-pdf-page-wrap{position:relative;flex:none;margin:0 auto;background:#fff;box-shadow:0 0 0 1px var(--dsw-alias-border-l1),0 4px 16px rgba(0,0,0,0.18);}',
+      '.ce-pdf-page-canvas{display:block;width:100%;height:100%;background:#fff;}',
+      '.ce-pdf-page-skeleton{position:absolute;inset:0;background:var(--dsw-alias-bg-layer-2);}',
+      '.ce-pdf-mode-switch{position:absolute;right:20px;bottom:16px;z-index:2;display:flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-1);box-shadow:var(--dsw-elevation-prominent);}',
+      '.ce-pdf-mode-switch .ce-zoom-btn[aria-pressed="true"]{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary);}',
       // ---- Image preview (centered, zoom + pan) ----
       '.ce-zoom{position:relative;flex:1;min-height:0;overflow:hidden;background:var(--dsw-alias-bg-layer-1);touch-action:none;cursor:grab;user-select:none;}',
       '.ce-zoom:active{cursor:grabbing;}',
@@ -1511,6 +1520,19 @@ window.__ModuleLoader__.load({
     const PDF_MAX_SCALE = 8;
     const PDF_ZOOM_STEP = 1.25;
     const PDF_VIEW_PADDING = 16;
+    const PDF_VIEW_MODE_KEY = 'dsh-library.pdfViewMode';
+    const PDF_VIEW_MODES = ['single', 'continuous', 'horizontal'];
+
+    function readPdfViewMode() {
+      try {
+        const value = window.localStorage.getItem(PDF_VIEW_MODE_KEY);
+        return PDF_VIEW_MODES.includes(value) ? value : 'continuous';
+      } catch { return 'continuous'; }
+    }
+
+    function writePdfViewMode(value) {
+      try { window.localStorage.setItem(PDF_VIEW_MODE_KEY, value); } catch { /* noop */ }
+    }
 
     function clampPdfScale(value) {
       if (!Number.isFinite(value)) return 1;
@@ -1603,6 +1625,100 @@ window.__ModuleLoader__.load({
         h('span', { className: 'ce-pdf-thumb-num' }, String(pageNumber)));
     }
 
+    // One lazily rendered page for the continuous/horizontal views.
+    function PdfPageView(props) {
+      const { documentRef, pageNumber, scale, rotation, referenceSize, t } = props;
+      const wrapRef = React.useRef(null);
+      const canvasRef = React.useRef(null);
+      const pageRef = React.useRef(null);
+      const [visible, setVisible] = React.useState(false);
+      const [pageSize, setPageSize] = React.useState(null);
+      const [ready, setReady] = React.useState(false);
+
+      React.useEffect(() => {
+        const node = wrapRef.current;
+        if (node == null || typeof IntersectionObserver !== 'function') {
+          setVisible(true);
+          return undefined;
+        }
+        const observer = new IntersectionObserver((entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            setVisible(true);
+            observer.disconnect();
+          }
+        }, { rootMargin: '800px 800px 800px 800px' });
+        observer.observe(node);
+        return () => observer.disconnect();
+      }, []);
+
+      React.useEffect(() => {
+        if (!visible) return undefined;
+        const document = documentRef.current;
+        if (document == null) return undefined;
+        let cancelled = false;
+        let task = null;
+        (async () => {
+          try {
+            let page = pageRef.current;
+            if (page == null) {
+              page = await document.getPage(pageNumber);
+              if (cancelled) return;
+              pageRef.current = page;
+              const base = page.getViewport({ scale: 1 });
+              if (!(base.width > 0) || !(base.height > 0)) throw new Error('PDF page has no size.');
+              setPageSize((previous) => (previous != null
+                && previous.width === base.width && previous.height === base.height
+                ? previous
+                : { width: base.width, height: base.height }));
+            }
+            const canvas = canvasRef.current;
+            if (canvas == null || cancelled) return;
+            const pixelRatio = Math.max(1, window.devicePixelRatio || 1);
+            const viewport = page.getViewport({
+              scale: scale * pixelRatio,
+              rotation: ((page.rotate ?? 0) + rotation) % 360,
+            });
+            canvas.width = Math.max(1, Math.ceil(viewport.width));
+            canvas.height = Math.max(1, Math.ceil(viewport.height));
+            task = page.render({ canvas, viewport, background: '#ffffff' });
+            await task.promise;
+            if (!cancelled) setReady(true);
+          } catch {
+            if (!cancelled) setReady(false);
+          }
+        })();
+        return () => {
+          cancelled = true;
+          try { task?.cancel?.(); } catch { /* noop */ }
+        };
+      }, [visible, pageNumber, scale, rotation, documentRef]);
+
+      const base = pageSize ?? referenceSize;
+      let width = 300;
+      let height = 400;
+      if (base != null) {
+        const rotated = rotation % 180 !== 0;
+        width = (rotated ? base.height : base.width) * scale;
+        height = (rotated ? base.width : base.height) * scale;
+      }
+      width = Math.max(1, Math.round(width));
+      height = Math.max(1, Math.round(height));
+
+      return h('div', {
+        ref: wrapRef,
+        className: 'ce-pdf-page-wrap',
+        'data-page': pageNumber,
+        style: { width: width + 'px', height: height + 'px' },
+      },
+        h('canvas', {
+          ref: canvasRef,
+          className: 'ce-pdf-page-canvas',
+          style: ready ? undefined : { display: 'none' },
+          'aria-label': t('pdf.page', { page: pageNumber }),
+        }),
+        ready ? null : h('div', { className: 'ce-pdf-page-skeleton', 'aria-hidden': true }));
+    }
+
     function PdfViewer(props) {
       const { data, name, path, t } = props;
       const [loadState, setLoadState] = React.useState({ status: 'loading', numPages: 0, error: null });
@@ -1613,6 +1729,8 @@ window.__ModuleLoader__.load({
       const [scale, setScale] = React.useState(1);
       const [fitMode, setFitMode] = React.useState('width');
       const [rotation, setRotation] = React.useState(0);
+      const [viewMode, setViewMode] = React.useState(readPdfViewMode);
+      const [referenceSize, setReferenceSize] = React.useState(null);
       const [outline, setOutline] = React.useState([]);
       const [sidebarOpen, setSidebarOpen] = React.useState(false);
       const [sidebarTab, setSidebarTab] = React.useState('contents');
@@ -1625,6 +1743,9 @@ window.__ModuleLoader__.load({
       const scaleRef = React.useRef(scale);
       const pendingAnchorRef = React.useRef(null);
       const dragRef = React.useRef(null);
+      const pageElsRef = React.useRef(new Map());
+      const pageNumberRef = React.useRef(pageNumber);
+      pageNumberRef.current = pageNumber;
 
       // Load the document once per byte payload. A copy of the bytes is handed
       // to PDF.js because the worker may take ownership of the buffer.
@@ -1639,6 +1760,8 @@ window.__ModuleLoader__.load({
         setPageInput('1');
         setFitMode('width');
         setRotation(0);
+        setReferenceSize(null);
+        pageElsRef.current.clear();
         setOutline([]);
         setSidebarOpen(false);
         setSidebarTab('contents');
@@ -1675,8 +1798,13 @@ window.__ModuleLoader__.load({
         };
       }, [data]);
 
-      // Load the requested page and its base geometry.
+      // Load the requested page and its base geometry for single-page mode.
       React.useEffect(() => {
+        if (viewMode !== 'single') {
+          setPageInfo(null);
+          setPageError(null);
+          return undefined;
+        }
         if (loadState.status !== 'ready') return undefined;
         const document = docRef.current;
         if (document == null) return undefined;
@@ -1692,7 +1820,22 @@ window.__ModuleLoader__.load({
           if (!cancelled) setPageError(errorText(error));
         });
         return () => { cancelled = true; };
-      }, [loadState.status, pageNumber]);
+      }, [loadState.status, pageNumber, viewMode]);
+
+      // Page 1 is the reference size for continuous/horizontal fit and
+      // placeholders; other pages may be wider/taller.
+      React.useEffect(() => {
+        if (loadState.status !== 'ready') return undefined;
+        const document = docRef.current;
+        if (document == null) return undefined;
+        let cancelled = false;
+        document.getPage(1).then((page) => {
+          if (cancelled) return;
+          const base = page.getViewport({ scale: 1 });
+          if (base.width > 0 && base.height > 0) setReferenceSize({ width: base.width, height: base.height });
+        }).catch(() => {});
+        return () => { cancelled = true; };
+      }, [loadState.status]);
 
       // Resolve the PDF's document outline (table of contents) to page numbers.
       React.useEffect(() => {
@@ -1749,17 +1892,17 @@ window.__ModuleLoader__.load({
 
       const applyFit = React.useCallback(() => {
         const viewport = scrollRef.current;
-        const info = pageInfo;
+        const info = viewMode === 'single' ? pageInfo : referenceSize;
         if (viewport == null || info == null) return;
         const width = rotation % 180 !== 0 ? info.height : info.width;
         if (!(width > 0)) return;
         const available = Math.max(1, viewport.clientWidth - PDF_VIEW_PADDING * 2);
         applyScale(available / width);
-      }, [pageInfo, rotation, applyScale]);
+      }, [pageInfo, referenceSize, viewMode, rotation, applyScale]);
 
       const applyFitPage = React.useCallback(() => {
         const viewport = scrollRef.current;
-        const info = pageInfo;
+        const info = viewMode === 'single' ? pageInfo : referenceSize;
         if (viewport == null || info == null) return;
         const width = rotation % 180 !== 0 ? info.height : info.width;
         const height = rotation % 180 !== 0 ? info.width : info.height;
@@ -1767,11 +1910,13 @@ window.__ModuleLoader__.load({
         const availableWidth = Math.max(1, viewport.clientWidth - PDF_VIEW_PADDING * 2);
         const availableHeight = Math.max(1, viewport.clientHeight - PDF_VIEW_PADDING * 2);
         applyScale(Math.min(availableWidth / width, availableHeight / height));
-      }, [pageInfo, rotation, applyScale]);
+      }, [pageInfo, referenceSize, viewMode, rotation, applyScale]);
 
       // Fit follows the available space until the user zooms manually.
       React.useEffect(() => {
-        if (loadState.status !== 'ready' || pageInfo == null || fitMode === 'manual') return undefined;
+        if (loadState.status !== 'ready' || fitMode === 'manual') return undefined;
+        const info = viewMode === 'single' ? pageInfo : referenceSize;
+        if (info == null) return undefined;
         const viewport = scrollRef.current;
         if (viewport == null) return undefined;
         const reapply = () => {
@@ -1786,18 +1931,17 @@ window.__ModuleLoader__.load({
         }
         window.addEventListener('resize', reapply);
         return () => window.removeEventListener('resize', reapply);
-      }, [loadState.status, pageInfo, fitMode, applyFit, applyFitPage]);
+      }, [loadState.status, pageInfo, referenceSize, viewMode, fitMode, applyFit, applyFitPage]);
 
-      // Wheel zoom (mirrors the image viewer) anchored under the pointer.
-      // The scroll correction is applied in the render effect once the canvas
-      // has taken its new size.
+      // Wheel zoom anchored under the pointer. Single-page applies the scroll
+      // correction in the canvas render effect; continuous views apply it in a
+      // layout effect once the page wrappers take their new size.
       React.useEffect(() => {
-        if (loadState.status !== 'ready' || pageInfo == null) return undefined;
+        if (loadState.status !== 'ready') return undefined;
+        if (viewMode === 'single' ? pageInfo == null : referenceSize == null) return undefined;
         const viewport = scrollRef.current;
         if (viewport == null) return undefined;
         const onWheel = (event) => {
-          const canvas = canvasRef.current;
-          if (canvas == null) return;
           event.preventDefault();
           let delta = event.deltaY;
           if (event.deltaMode === 1) delta *= 33.33;
@@ -1806,27 +1950,54 @@ window.__ModuleLoader__.load({
           const current = scaleRef.current;
           const next = clampPdfScale(current * Math.exp(-delta * 0.002));
           if (next === current) return;
-          const rect = canvas.getBoundingClientRect();
-          const pageWidth = rotation % 180 !== 0 ? pageInfo.height : pageInfo.width;
-          const pageHeight = rotation % 180 !== 0 ? pageInfo.width : pageInfo.height;
-          const width = rect.width > 0 ? rect.width : pageWidth * current;
-          const height = rect.height > 0 ? rect.height : pageHeight * current;
-          pendingAnchorRef.current = {
-            pageX: ((event.clientX - rect.left) / width) * pageWidth,
-            pageY: ((event.clientY - rect.top) / height) * pageHeight,
-            clientX: event.clientX,
-            clientY: event.clientY,
-          };
+          let anchor = null;
+          if (viewMode === 'single') {
+            const canvas = canvasRef.current;
+            if (canvas == null) return;
+            const rect = canvas.getBoundingClientRect();
+            const pageWidth = rotation % 180 !== 0 ? pageInfo.height : pageInfo.width;
+            const pageHeight = rotation % 180 !== 0 ? pageInfo.width : pageInfo.height;
+            const width = rect.width > 0 ? rect.width : pageWidth * current;
+            const height = rect.height > 0 ? rect.height : pageHeight * current;
+            anchor = {
+              pageX: ((event.clientX - rect.left) / width) * pageWidth,
+              pageY: ((event.clientY - rect.top) / height) * pageHeight,
+              clientX: event.clientX,
+              clientY: event.clientY,
+            };
+          } else {
+            let pageEl = null;
+            const target = event.target;
+            if (target != null && typeof target.closest === 'function') pageEl = target.closest('.ce-pdf-page-wrap');
+            if (pageEl == null && typeof window.document.elementFromPoint === 'function') {
+              const hit = window.document.elementFromPoint(event.clientX, event.clientY);
+              if (hit != null && typeof hit.closest === 'function') pageEl = hit.closest('.ce-pdf-page-wrap');
+            }
+            if (pageEl != null) {
+              const pageNum = Number(pageEl.getAttribute('data-page'));
+              const rect = pageEl.getBoundingClientRect();
+              if (Number.isFinite(pageNum) && rect.width > 0 && rect.height > 0) {
+                anchor = {
+                  pageNumber: pageNum,
+                  pageX: (event.clientX - rect.left) / current,
+                  pageY: (event.clientY - rect.top) / current,
+                  clientX: event.clientX,
+                  clientY: event.clientY,
+                };
+              }
+            }
+          }
+          pendingAnchorRef.current = anchor;
           setFitMode('manual');
           applyScale(next);
         };
         viewport.addEventListener('wheel', onWheel, { passive: false });
         return () => viewport.removeEventListener('wheel', onWheel);
-      }, [loadState.status, pageInfo, rotation, applyScale]);
+      }, [loadState.status, viewMode, pageInfo, referenceSize, rotation, applyScale]);
 
       // Render the current page into the canvas; cancel superseded renders.
       React.useEffect(() => {
-        if (pageInfo == null) return undefined;
+        if (viewMode !== 'single' || pageInfo == null) return undefined;
         const canvas = canvasRef.current;
         if (canvas == null) return undefined;
         const page = pageInfo.page;
@@ -1870,14 +2041,31 @@ window.__ModuleLoader__.load({
           if (renderRef.current === task) renderRef.current = null;
           try { task.cancel(); } catch { /* noop */ }
         };
-      }, [pageInfo, scale, rotation]);
+      }, [viewMode, pageInfo, scale, rotation]);
 
       const numPages = loadState.numPages;
+      const scrollToPage = React.useCallback((target) => {
+        if (viewMode === 'single') return;
+        const viewport = scrollRef.current;
+        if (viewport == null) return;
+        const element = pageElsRef.current.get(target);
+        if (element == null) return;
+        const viewportRect = viewport.getBoundingClientRect();
+        const pageRect = element.getBoundingClientRect();
+        if (viewMode === 'horizontal') {
+          viewport.scrollLeft += pageRect.left - viewportRect.left - PDF_VIEW_PADDING;
+        } else {
+          viewport.scrollTop += pageRect.top - viewportRect.top - PDF_VIEW_PADDING;
+        }
+      }, [viewMode]);
+
       const goToPage = (value) => {
         if (numPages < 1) return;
         const next = Math.min(numPages, Math.max(1, value));
+        pageNumberRef.current = next;
         setPageNumber(next);
         setPageInput(String(next));
+        scrollToPage(next);
       };
       const commitPageInput = () => {
         const parsed = Number.parseInt(pageInput, 10);
@@ -1897,6 +2085,109 @@ window.__ModuleLoader__.load({
         applyFitPage();
       };
       const rotateBy = (delta) => setRotation((previous) => (previous + delta + 360) % 360);
+      const selectViewMode = (next) => {
+        if (!PDF_VIEW_MODES.includes(next) || next === viewMode) return;
+        pendingAnchorRef.current = null;
+        dragRef.current = null;
+        setViewMode(next);
+        writePdfViewMode(next);
+      };
+
+      // Track the page nearest the viewport center while a continuous view
+      // scrolls; this updates the toolbar without moving the scroll position.
+      React.useEffect(() => {
+        if (viewMode === 'single' || loadState.status !== 'ready') return undefined;
+        const viewport = scrollRef.current;
+        if (viewport == null) return undefined;
+        let frame = 0;
+        const update = () => {
+          frame = 0;
+          const elements = pageElsRef.current;
+          if (elements.size === 0) return;
+          const viewportRect = viewport.getBoundingClientRect();
+          const vertical = viewMode === 'continuous';
+          const centerX = viewportRect.left + viewportRect.width / 2;
+          const centerY = viewportRect.top + viewportRect.height / 2;
+          let best = null;
+          // Fast path: the page under the viewport center is the current page.
+          if (typeof window.document.elementFromPoint === 'function') {
+            const hit = window.document.elementFromPoint(centerX, centerY);
+            if (hit != null && typeof hit.closest === 'function') {
+              const slot = hit.closest('.ce-pdf-page-slot');
+              const wrap = slot == null ? null : slot.querySelector('.ce-pdf-page-wrap');
+              const number = wrap == null ? NaN : Number(wrap.getAttribute('data-page'));
+              if (Number.isFinite(number)) best = number;
+            }
+          }
+          if (best == null) {
+            best = pageNumberRef.current;
+            const center = vertical ? centerY : centerX;
+            let bestDistance = Infinity;
+            for (const [number, element] of elements) {
+              const rect = element.getBoundingClientRect();
+              const pageCenter = vertical ? rect.top + rect.height / 2 : rect.left + rect.width / 2;
+              const distance = Math.abs(pageCenter - center);
+              if (distance < bestDistance) { bestDistance = distance; best = number; }
+            }
+          }
+          if (best !== pageNumberRef.current) {
+            pageNumberRef.current = best;
+            setPageNumber(best);
+            setPageInput(String(best));
+          }
+        };
+        const onScroll = () => {
+          if (frame === 0) frame = window.requestAnimationFrame(update);
+        };
+        viewport.addEventListener('scroll', onScroll, { passive: true });
+        return () => {
+          viewport.removeEventListener('scroll', onScroll);
+          if (frame !== 0) window.cancelAnimationFrame(frame);
+        };
+      }, [viewMode, loadState.status, referenceSize, numPages]);
+
+      // When the layout changes into a continuous view, bring the current page
+      // into view once the page list has mounted.
+      React.useEffect(() => {
+        if (viewMode === 'single') return undefined;
+        const frame = window.requestAnimationFrame(() => {
+          const viewport = scrollRef.current;
+          if (viewport != null) {
+            if (viewMode === 'horizontal') viewport.scrollTop = 0;
+            else viewport.scrollLeft = 0;
+          }
+          scrollToPage(pageNumberRef.current);
+        });
+        return () => window.cancelAnimationFrame(frame);
+      }, [viewMode, loadState.status, referenceSize, numPages, scrollToPage]);
+
+      // Single-page navigation starts each page at its top-left.
+      React.useEffect(() => {
+        if (viewMode !== 'single') return undefined;
+        const viewport = scrollRef.current;
+        if (viewport == null) return undefined;
+        viewport.scrollTop = 0;
+        viewport.scrollLeft = 0;
+        return undefined;
+      }, [viewMode, pageInfo]);
+
+      // Continuous views apply the wheel-zoom scroll correction after the page
+      // wrappers have re-rendered at the new scale.
+      React.useLayoutEffect(() => {
+        if (viewMode === 'single') return;
+        const anchor = pendingAnchorRef.current;
+        const viewport = scrollRef.current;
+        if (anchor == null || viewport == null) return;
+        pendingAnchorRef.current = null;
+        const element = pageElsRef.current.get(anchor.pageNumber);
+        if (element == null) return;
+        const viewportRect = viewport.getBoundingClientRect();
+        const pageRect = element.getBoundingClientRect();
+        viewport.scrollLeft += (pageRect.left - viewportRect.left + anchor.pageX * scale)
+          - (anchor.clientX - viewportRect.left);
+        viewport.scrollTop += (pageRect.top - viewportRect.top + anchor.pageY * scale)
+          - (anchor.clientY - viewportRect.top);
+      }, [scale, viewMode, rotation]);
 
       React.useEffect(() => {
         const onChange = () => {
@@ -1976,6 +2267,7 @@ window.__ModuleLoader__.load({
         const viewport = scrollRef.current;
         if (viewport == null) return;
         dragRef.current = { x: event.clientX, y: event.clientY, left: viewport.scrollLeft, top: viewport.scrollTop };
+        try { viewport.focus({ preventScroll: true }); } catch { /* noop */ }
         if (typeof viewport.setPointerCapture === 'function') viewport.setPointerCapture(event.pointerId);
       };
       const onPointerMove = (event) => {
@@ -1995,7 +2287,7 @@ window.__ModuleLoader__.load({
           t('pdf.error') + (loadState.error ? ': ' + loadState.error : ''));
       } else if (pageError != null) {
         body = h('div', { className: 'ce-status ce-status-error' }, t('pdf.error') + ': ' + pageError);
-      } else if (pageInfo == null) {
+      } else if (viewMode === 'single' ? pageInfo == null : referenceSize == null) {
         body = h('div', { className: 'ce-status' }, t('pdf.loading'));
       } else {
         const contents = outline.length === 0
@@ -2038,6 +2330,53 @@ window.__ModuleLoader__.load({
                 ? contents
                 : h('div', { className: 'ce-pdf-thumbs' }, thumbnails))
           : null;
+        const pageList = viewMode === 'single'
+          ? null
+          : h('div', {
+              className: 'ce-pdf-pages',
+              'data-orientation': viewMode === 'horizontal' ? 'horizontal' : 'vertical',
+            },
+              Array.from({ length: numPages }, (_, index) => {
+                const number = index + 1;
+                return h('div', {
+                  key: number,
+                  className: 'ce-pdf-page-slot',
+                  ref: (element) => {
+                    if (element != null) pageElsRef.current.set(number, element);
+                    else pageElsRef.current.delete(number);
+                  },
+                }, h(PdfPageView, {
+                  documentRef: docRef,
+                  pageNumber: number,
+                  scale,
+                  rotation,
+                  referenceSize,
+                  t,
+                }));
+              }));
+        const modeSwitch = h('div', {
+          className: 'ce-pdf-mode-switch',
+          role: 'group',
+          'aria-label': t('pdf.viewMode'),
+        },
+          h('button', {
+            type: 'button', className: 'ce-zoom-btn',
+            'aria-pressed': viewMode === 'single',
+            title: t('pdf.viewSingle'), 'aria-label': t('pdf.viewSingle'),
+            onClick: () => selectViewMode('single'),
+          }, '▢'),
+          h('button', {
+            type: 'button', className: 'ce-zoom-btn',
+            'aria-pressed': viewMode === 'continuous',
+            title: t('pdf.viewContinuous'), 'aria-label': t('pdf.viewContinuous'),
+            onClick: () => selectViewMode('continuous'),
+          }, '↕'),
+          h('button', {
+            type: 'button', className: 'ce-zoom-btn',
+            'aria-pressed': viewMode === 'horizontal',
+            title: t('pdf.viewHorizontal'), 'aria-label': t('pdf.viewHorizontal'),
+            onClick: () => selectViewMode('horizontal'),
+          }, '↔'));
         body = h('div', { className: 'ce-pdf-body' },
           sidebar,
           h('div', {
@@ -2049,7 +2388,10 @@ window.__ModuleLoader__.load({
             onPointerLeave: endDrag,
             onPointerCancel: endDrag,
           },
-            h('canvas', { className: 'ce-pdf-canvas', ref: canvasRef, 'aria-label': name })));
+            viewMode === 'single'
+              ? h('canvas', { className: 'ce-pdf-canvas', ref: canvasRef, 'aria-label': name })
+              : pageList),
+          modeSwitch);
       }
 
       const downloadHref = typeof path === 'string' && path !== ''
@@ -2077,10 +2419,15 @@ window.__ModuleLoader__.load({
                 onChange: (event) => {
                   const value = event.target.value;
                   setPageInput(value);
-                  const parsed = Number.parseInt(value, 10);
-                  if (Number.isFinite(parsed) && parsed >= 1 && parsed <= numPages) setPageNumber(parsed);
+                  if (viewMode === 'single') {
+                    const parsed = Number.parseInt(value, 10);
+                    if (Number.isFinite(parsed) && parsed >= 1 && parsed <= numPages) setPageNumber(parsed);
+                  }
                 },
-                onBlur: () => setPageInput(String(pageNumber)),
+                onBlur: () => {
+                  if (viewMode === 'single') setPageInput(String(pageNumber));
+                  else commitPageInput();
+                },
                 onKeyDown: (event) => {
                   if (event.key === 'Enter') {
                     event.preventDefault();
@@ -2459,6 +2806,10 @@ window.__ModuleLoader__.load({
             'pdf.print': 'Print',
             'pdf.fullscreen': 'Fullscreen',
             'pdf.exitFullscreen': 'Exit fullscreen',
+            'pdf.viewMode': 'Viewing mode',
+            'pdf.viewSingle': 'Single page',
+            'pdf.viewContinuous': 'Continuous scroll',
+            'pdf.viewHorizontal': 'Horizontal scroll',
             'mode.edit': 'Edit',
             'mode.preview': 'Preview',
             'mode.editDisabled': 'This file is preview-only.',
@@ -2528,6 +2879,10 @@ window.__ModuleLoader__.load({
             'pdf.print': 'Imprimir',
             'pdf.fullscreen': 'Pantalla completa',
             'pdf.exitFullscreen': 'Salir de pantalla completa',
+            'pdf.viewMode': 'Modo de visualización',
+            'pdf.viewSingle': 'Página única',
+            'pdf.viewContinuous': 'Desplazamiento continuo',
+            'pdf.viewHorizontal': 'Desplazamiento horizontal',
             'mode.edit': 'Editar',
             'mode.preview': 'Vista previa',
             'mode.editDisabled': 'Este archivo es de solo vista previa.',
@@ -2597,6 +2952,10 @@ window.__ModuleLoader__.load({
             'pdf.print': '打印',
             'pdf.fullscreen': '全屏',
             'pdf.exitFullscreen': '退出全屏',
+            'pdf.viewMode': '显示模式',
+            'pdf.viewSingle': '单页',
+            'pdf.viewContinuous': '连续滚动',
+            'pdf.viewHorizontal': '水平滚动',
             'mode.edit': '编辑',
             'mode.preview': '预览',
             'mode.editDisabled': '此文件仅支持预览。',
@@ -2666,6 +3025,10 @@ window.__ModuleLoader__.load({
             'pdf.print': '印刷',
             'pdf.fullscreen': '全画面表示',
             'pdf.exitFullscreen': '全画面表示を終了',
+            'pdf.viewMode': '表示モード',
+            'pdf.viewSingle': '単一ページ',
+            'pdf.viewContinuous': '連続スクロール',
+            'pdf.viewHorizontal': '横スクロール',
             'mode.edit': '編集',
             'mode.preview': 'プレビュー',
             'mode.editDisabled': 'このファイルはプレビューのみです。',
@@ -2735,6 +3098,10 @@ window.__ModuleLoader__.load({
             'pdf.print': 'Imprimer',
             'pdf.fullscreen': 'Plein écran',
             'pdf.exitFullscreen': 'Quitter le plein écran',
+            'pdf.viewMode': 'Mode d’affichage',
+            'pdf.viewSingle': 'Page unique',
+            'pdf.viewContinuous': 'Défilement continu',
+            'pdf.viewHorizontal': 'Défilement horizontal',
             'mode.edit': 'Modifier',
             'mode.preview': 'Aperçu',
             'mode.editDisabled': 'Ce fichier est en lecture seule.',
@@ -2804,6 +3171,10 @@ window.__ModuleLoader__.load({
             'pdf.print': 'Drucken',
             'pdf.fullscreen': 'Vollbild',
             'pdf.exitFullscreen': 'Vollbild beenden',
+            'pdf.viewMode': 'Anzeigemodus',
+            'pdf.viewSingle': 'Einzelne Seite',
+            'pdf.viewContinuous': 'Fortlaufendes Scrollen',
+            'pdf.viewHorizontal': 'Horizontales Scrollen',
             'mode.edit': 'Bearbeiten',
             'mode.preview': 'Vorschau',
             'mode.editDisabled': 'Diese Datei ist nur zur Vorschau verfügbar.',
@@ -2873,6 +3244,10 @@ window.__ModuleLoader__.load({
             'pdf.print': 'Печать',
             'pdf.fullscreen': 'На весь экран',
             'pdf.exitFullscreen': 'Выйти из полноэкранного режима',
+            'pdf.viewMode': 'Режим просмотра',
+            'pdf.viewSingle': 'Одна страница',
+            'pdf.viewContinuous': 'Непрерывная прокрутка',
+            'pdf.viewHorizontal': 'Горизонтальная прокрутка',
             'mode.edit': 'Правка',
             'mode.preview': 'Предпросмотр',
             'mode.editDisabled': 'Этот файл доступен только для просмотра.',
@@ -2942,6 +3317,10 @@ window.__ModuleLoader__.load({
             'pdf.print': 'Imprimir',
             'pdf.fullscreen': 'Tela cheia',
             'pdf.exitFullscreen': 'Sair da tela cheia',
+            'pdf.viewMode': 'Modo de visualização',
+            'pdf.viewSingle': 'Página única',
+            'pdf.viewContinuous': 'Rolagem contínua',
+            'pdf.viewHorizontal': 'Rolagem horizontal',
             'mode.edit': 'Editar',
             'mode.preview': 'Pré-visualizar',
             'mode.editDisabled': 'Este arquivo é somente visualização.',

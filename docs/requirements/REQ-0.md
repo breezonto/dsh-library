@@ -15,7 +15,7 @@
 | 4 | Edit / Preview modes with a mode switch. | ✅ |
 | 5 | Auto-detected file-type label (Markdown, JSON, CSV, XML, plain text) with syntax highlighting; renderers are an extensible registry. | ✅ |
 | 6 | Save text edits to disk through the Host API (atomic write, no terminal); PDFs and images remain preview-only. | ✅ |
-| 7 | Read-only binary preview: `.pdf` files render with PDF.js in a plugin-controlled canvas viewer (no browser PDF chrome) with page navigation, wheel/button zoom, fit width/page, rotate, contents/thumbnail sidebar, download, print, fullscreen, drag-to-pan, and keyboard shortcuts; raster images (PNG, JPEG, GIF, WebP, BMP, ICO, AVIF) render in a pan/zoom view; Edit and Save are disabled. | ✅ |
+| 7 | Read-only binary preview: `.pdf` files render with PDF.js in a plugin-controlled canvas viewer (no browser PDF chrome) with page navigation, wheel/button zoom, fit width/page, rotate, single-page/vertical-continuous/horizontal-continuous modes (bottom-right switch), contents/thumbnail sidebar, download, print, fullscreen, drag-to-pan, and keyboard shortcuts; raster images (PNG, JPEG, GIF, WebP, BMP, ICO, AVIF) render in a pan/zoom view; Edit and Save are disabled. | ✅ |
 | 8 | **PDF book gallery:** the **Books** view lists PDFs under the current directory (optionally recursively), shows page-one cover thumbnails rendered with PDF.js, supports title/path search, and opens a book in the file view. | ✅ |
 | 9 | Remember the last browsed directory across view re-entry when it is still inside a mounted directory (browser `localStorage`). | ✅ |
 | 10 | Docs in `docs/` plus this `requirements/` folder. | ✅ |

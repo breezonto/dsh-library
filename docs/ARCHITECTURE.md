@@ -127,15 +127,19 @@ serves module JavaScript, wasm, cmap, font, and text content types.
 - **`LibraryBoundary`** — error boundary; a render error shows a message
   instead of blanking the panel.
 - **`ZoomImage`** — image preview with bounded zoom/pan.
-- **`PdfViewer` / `PdfThumbnail`** — PDF preview with PDF.js: renders the
-  current page to a canvas, with the plugin's own toolbar for page navigation
-  (`‹`, page input, `/ total`, `›`), wheel/button zoom, fit width/page, rotate,
+- **`PdfViewer` / `PdfPageView` / `PdfThumbnail`** — PDF preview with PDF.js.
+  Single-page mode renders the current page to a canvas; the bottom-right mode
+  switch also offers vertical and horizontal continuous scroll, where
+  `PdfPageView` lazily renders each page (`IntersectionObserver`) at the shared
+  scale/rotation and a scroll handler tracks the nearest page. The plugin-owned
+  toolbar has page navigation, wheel/button zoom, fit width/page, rotate,
   download, print, fullscreen, and keyboard shortcuts. A toggleable sidebar has
   two tabs: the PDF document outline (resolved to pages) and lazily rendered
-  page thumbnails (`PdfThumbnail`, `IntersectionObserver`). The browser's
-  built-in PDF viewer/toolbar is never shown. The canvas renders at device-pixel
-  ratio; fit tracks the panel size; superseded renders are cancelled; printing
-  renders pages into a separate window so the main surface stays plugin-owned.
+  page thumbnails (`PdfThumbnail`). The browser's built-in PDF viewer/toolbar is
+  never shown. Fit uses the current page in single mode and page 1 as the
+  reference size in continuous modes; canvases render at device-pixel ratio,
+  superseded renders are cancelled, and printing renders pages into a separate
+  window so the main surface stays plugin-owned.
 - **Locales** — all visible text uses `t(...)`, with 8 dictionaries in
   `client.js` and translated metadata in `locale/*.json`.
 

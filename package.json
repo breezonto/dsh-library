@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-library",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "type": "module",
   "description": "Manage mounted library directories: browse and edit text files, preview PDFs and images, and view PDF books in a cover gallery.",

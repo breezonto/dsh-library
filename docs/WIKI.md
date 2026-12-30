@@ -42,9 +42,11 @@ metadata extraction is a planned enhancement.
 PDFs open in the Library's own canvas viewer. The toolbar has a sidebar toggle,
 page navigation (`‹`, page number, `›`), zoom controls, fit page, rotate,
 download, print, and fullscreen. The sidebar has **Contents** (the PDF's
-document outline) and **Thumbnails** tabs. The mouse wheel zooms around the
-pointer; drag the page to pan; press ←/→ or Home/End to change pages, `+`/`-`
-to zoom, `0` to fit width, and `f` for fullscreen while the viewer has focus.
+document outline) and **Thumbnails** tabs. The mode switch in the bottom-right
+corner selects single-page, vertical continuous scroll, or horizontal continuous
+scroll. The mouse wheel zooms around the pointer; drag the page to pan; press
+←/→ or Home/End to change pages, `+`/`-` to zoom, `0` to fit width, and `f` for
+fullscreen while the viewer has focus.
 
 **What happens to hidden files, `node_modules`, and symlinks?**
 They are not listed or scanned. Hidden names are skipped; common build and

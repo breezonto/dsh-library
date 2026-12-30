@@ -153,7 +153,9 @@ mount.
   data URL. `PdfViewer` shares the same loader/options and renders the current
   page (with the plugin's own toolbar, wheel zoom, outline/thumbnail sidebar,
   rotate, download, print, fullscreen, and keyboard shortcuts) instead of an
-  `<iframe>`. `PdfThumbnail` renders sidebar previews lazily.
+  `<iframe>`. The bottom-right switch selects single-page, vertical continuous,
+  or horizontal continuous mode; `PdfPageView` renders continuous pages lazily
+  and `PdfThumbnail` renders sidebar previews lazily.
 - Covers are limited to 2 concurrent renders and cached in memory by
   path/size/mtime. Cards observe visibility with `IntersectionObserver`.
 - If you update PDF.js, copy the matching assets and keep the version noted in

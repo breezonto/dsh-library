@@ -35,10 +35,10 @@ so editing must be disabled rather than silently corrupting the file.
 - **Rendering.** Images use a `Blob(mime)` → `URL.createObjectURL` in an
   `<img>`. PDFs use the vendored PDF.js module to render the current page to a
   `<canvas>`; page navigation, zoom (including the mouse wheel), fit, rotate,
-  the outline/thumbnail sidebar, download, print, fullscreen, and keyboard
-  handling are plugin-owned `ce-*` widgets, so the browser's PDF viewer UI never
-  appears. The bundle stays build-free and static-bundle-safe (only
-  `require('react')`).
+  single/vertical-continuous/horizontal-continuous modes, the outline/thumbnail
+  sidebar, download, print, fullscreen, and keyboard handling are plugin-owned
+  `ce-*` widgets, so the browser's PDF viewer UI never appears. The bundle stays
+  build-free and static-bundle-safe (only `require('react')`).
 - **`FILE_TYPES` gained a `binary` flag and a `kind`.** Binary entries are
   `{ id, label, match, binary: true, kind }` with no `render`; `binaryMimeFor`
   maps a binary type + filename to a MIME type. The `binary` flag is what
