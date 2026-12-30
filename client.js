@@ -925,11 +925,7 @@ window.__ModuleLoader__.load({
         if (url === 'data:,') throw new Error('PDF cover was empty.');
         return url;
       } finally {
-        if (document != null) {
-          try { await document.destroy(); } catch { /* noop */ }
-        } else {
-          try { await loading.destroy(); } catch { /* noop */ }
-        }
+        try { await loading.destroy(); } catch { /* noop */ }
       }
     }
 
@@ -1552,12 +1548,9 @@ window.__ModuleLoader__.load({
         return () => {
           cancelled = true;
           try { renderRef.current?.cancel?.(); } catch { /* noop */ }
-          if (document != null) {
-            document.destroy().catch(() => {});
-            if (docRef.current === document) docRef.current = null;
-          } else if (loadingTask != null) {
-            loadingTask.destroy().catch(() => {});
-          }
+          if (docRef.current === document) docRef.current = null;
+          // PDF.js 6 exposes teardown on the loading task, not on the document.
+          if (loadingTask != null) loadingTask.destroy().catch(() => {});
         };
       }, [data]);
 
@@ -1858,10 +1851,10 @@ window.__ModuleLoader__.load({
         body = h('div', { className: 'ce-status ce-status-error' },
           t('view.error') + (fileText.error ? ': ' + fileText.error : ''));
       } else if (isBinary) {
-        if (objectUrl == null) {
-          body = h('div', { className: 'ce-status' }, t('view.loading'));
-        } else if (binaryKind === 'image') {
-          body = h(ZoomImage, { key: objectUrl, src: objectUrl, alt: selectedName, t });
+        if (binaryKind === 'image') {
+          body = objectUrl == null
+            ? h('div', { className: 'ce-status' }, t('view.loading'))
+            : h(ZoomImage, { key: objectUrl, src: objectUrl, alt: selectedName, t });
         } else {
           body = h(PdfViewer, { data: fileText.data, name: selectedName, t });
         }
