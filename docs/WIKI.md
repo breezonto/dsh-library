@@ -44,9 +44,11 @@ page navigation (`‹`, page number, `›`), zoom controls, fit page, rotate,
 download, print, and fullscreen. The sidebar has **Contents** (the PDF's
 document outline) and **Thumbnails** tabs. The mode switch in the bottom-right
 corner selects single-page, vertical continuous scroll, or horizontal continuous
-scroll. The mouse wheel zooms around the pointer; drag the page to pan; press
-←/→ or Home/End to change pages, `+`/`-` to zoom, `0` to fit width, and `f` for
-fullscreen while the viewer has focus.
+scroll. Ctrl + mouse wheel zooms around the pointer; a plain wheel scrolls (and
+flips to the previous/next page at the edges in single-page mode, or scrolls
+horizontally in horizontal mode). Drag the page to pan; press ←/→ or Home/End to
+change pages, `+`/`-` to zoom, `0` to fit width, and `f` for fullscreen while the
+viewer has focus.
 
 **What happens to hidden files, `node_modules`, and symlinks?**
 They are not listed or scanned. Hidden names are skipped; common build and

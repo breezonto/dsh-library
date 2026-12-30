@@ -151,7 +151,8 @@ mount.
   `GlobalWorkerOptions.workerSrc`. `renderBookCover` calls `getDocument` with
   cMap/standardFont/wasm URLs, renders page 1 to a canvas, and returns a JPEG
   data URL. `PdfViewer` shares the same loader/options and renders the current
-  page (with the plugin's own toolbar, wheel zoom, outline/thumbnail sidebar,
+  page (with the plugin's own toolbar, Ctrl+wheel zoom, plain-wheel
+  scrolling/page flipping, outline/thumbnail sidebar,
   rotate, download, print, fullscreen, and keyboard shortcuts) instead of an
   `<iframe>`. The bottom-right switch selects single-page, vertical continuous,
   or horizontal continuous mode; `PdfPageView` renders continuous pages lazily

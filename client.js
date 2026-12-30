@@ -1933,22 +1933,51 @@ window.__ModuleLoader__.load({
         return () => window.removeEventListener('resize', reapply);
       }, [loadState.status, pageInfo, referenceSize, viewMode, fitMode, applyFit, applyFitPage]);
 
-      // Wheel zoom anchored under the pointer. Single-page applies the scroll
-      // correction in the canvas render effect; continuous views apply it in a
-      // layout effect once the page wrappers take their new size.
+      // Ctrl/Cmd + wheel zooms anchored under the pointer; a plain wheel scrolls.
+      // In single-page mode the wheel scrolls the current page and flips to the
+      // previous/next page at its top/bottom edge. Vertical continuous mode uses
+      // native scroll; horizontal continuous mode maps the wheel to scrollLeft.
+      // Wheel zoom applies its scroll correction in the canvas render effect in
+      // single mode, and in a layout effect for continuous views.
       React.useEffect(() => {
         if (loadState.status !== 'ready') return undefined;
         if (viewMode === 'single' ? pageInfo == null : referenceSize == null) return undefined;
         const viewport = scrollRef.current;
         if (viewport == null) return undefined;
         const onWheel = (event) => {
+          let deltaX = event.deltaX;
+          let deltaY = event.deltaY;
+          if (event.deltaMode === 1) { deltaX *= 33.33; deltaY *= 33.33; }
+          else if (event.deltaMode === 2) { deltaX *= 300; deltaY *= 300; }
+
+          if (!event.ctrlKey && !event.metaKey) {
+            if (viewMode === 'single') {
+              if (deltaY === 0) return;
+              event.preventDefault();
+              const maxScroll = Math.max(0, viewport.scrollHeight - viewport.clientHeight);
+              if (deltaY > 0 && viewport.scrollTop >= maxScroll - 1) {
+                if (pageNumberRef.current < loadState.numPages) goToPage(pageNumberRef.current + 1);
+              } else if (deltaY < 0 && viewport.scrollTop <= 0) {
+                if (pageNumberRef.current > 1) goToPage(pageNumberRef.current - 1);
+              } else {
+                viewport.scrollTop = Math.max(0, Math.min(maxScroll, viewport.scrollTop + deltaY));
+              }
+              return;
+            }
+            if (viewMode === 'horizontal') {
+              if (deltaX === 0 && deltaY === 0) return;
+              event.preventDefault();
+              viewport.scrollLeft = Math.max(0, viewport.scrollLeft + deltaY + deltaX);
+              return;
+            }
+            // Vertical continuous scroll: let the browser scroll natively.
+            return;
+          }
+
           event.preventDefault();
-          let delta = event.deltaY;
-          if (event.deltaMode === 1) delta *= 33.33;
-          else if (event.deltaMode === 2) delta *= 300;
-          if (delta === 0) return;
+          if (deltaY === 0) return;
           const current = scaleRef.current;
-          const next = clampPdfScale(current * Math.exp(-delta * 0.002));
+          const next = clampPdfScale(current * Math.exp(-deltaY * 0.002));
           if (next === current) return;
           let anchor = null;
           if (viewMode === 'single') {

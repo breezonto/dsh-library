@@ -33,11 +33,11 @@ and shows PDF books in a cover gallery.
   preview-only.
 - **PDF and image previews** — `.pdf` files render with PDF.js in a canvas
   viewer that uses the Library's own controls (no browser PDF chrome): page
-  navigation, wheel/button zoom, fit width/page, rotate, single-page/vertical-
-  continuous/horizontal-continuous modes (switch at the bottom-right), contents/
-  thumbnails sidebar, download, print, fullscreen, drag-to-pan, and keyboard
-  shortcuts. Raster images render in a pan/zoom view. Edit and Save are disabled
-  for both.
+  navigation, Ctrl+wheel/button zoom, plain-wheel scrolling/page flipping, fit
+  width/page, rotate, single-page/vertical-continuous/horizontal-continuous
+  modes (switch at the bottom-right), contents/thumbnails sidebar, download,
+  print, fullscreen, drag-to-pan, and keyboard shortcuts. Raster images render
+  in a pan/zoom view. Edit and Save are disabled for both.
 - **PDF book gallery** — the **Books** view scans the current directory for
   PDFs (optionally recursively), renders each first page as a cover thumbnail
   with PDF.js, and offers title/path search. Clicking a book opens it in the
@@ -80,8 +80,10 @@ this directory (`install_bundle`).
    rotate, download, print, and fullscreen. The sidebar switches between
    **Contents** (the document outline) and **Thumbnails**. The mode switch in the
    bottom-right corner chooses single page, vertical continuous scroll, or
-   horizontal continuous scroll. The mouse wheel zooms around the pointer,
-   dragging pans, and ←/→ or Home/End change pages.
+   horizontal continuous scroll. Ctrl + mouse wheel zooms around the pointer;
+   a plain wheel scrolls (and flips to the previous/next page at the edges in
+   single-page mode, or scrolls horizontally in horizontal mode). Dragging
+   pans, and ←/→ or Home/End change pages.
 6. Return to **Directories** at any time to add or remove mounts. Removing the
    directory containing the current file closes that file.
 

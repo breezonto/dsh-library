@@ -132,8 +132,9 @@ serves module JavaScript, wasm, cmap, font, and text content types.
   switch also offers vertical and horizontal continuous scroll, where
   `PdfPageView` lazily renders each page (`IntersectionObserver`) at the shared
   scale/rotation and a scroll handler tracks the nearest page. The plugin-owned
-  toolbar has page navigation, wheel/button zoom, fit width/page, rotate,
-  download, print, fullscreen, and keyboard shortcuts. A toggleable sidebar has
+  toolbar has page navigation, Ctrl+wheel/button zoom, plain-wheel scrolling
+  (single-page edge flipping), fit width/page, rotate, download, print,
+  fullscreen, and keyboard shortcuts. A toggleable sidebar has
   two tabs: the PDF document outline (resolved to pages) and lazily rendered
   page thumbnails (`PdfThumbnail`). The browser's built-in PDF viewer/toolbar is
   never shown. Fit uses the current page in single mode and page 1 as the
