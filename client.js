@@ -60,7 +60,9 @@ window.__ModuleLoader__.load({
       '.ce-status{max-width:640px;margin:32px auto 0;text-align:center;font-size:13px;line-height:20px;color:var(--dsw-alias-label-tertiary);}',
       '.ce-status-error{color:var(--dsw-alias-state-error-primary);}',
       // ---- Header ----
-      '.ce-header{display:flex;align-items:center;gap:10px;flex:none;box-sizing:border-box;padding:8px 12px;border-bottom:1px solid var(--dsw-alias-border-l1);}',
+      '.ce-header{display:flex;align-items:center;gap:8px;flex:none;box-sizing:border-box;padding:6px 12px;border-bottom:1px solid var(--dsw-alias-border-l1);}',
+      '.ce-title-fixed{flex:none;}',
+      '.ce-file-section{display:flex;align-items:center;gap:8px;flex:1;min-width:0;padding-left:8px;border-left:1px solid var(--dsw-alias-border-l1);}',
       '.ce-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:20px;font-weight:500;color:var(--dsw-alias-label-primary);}',
       '.ce-controls{display:flex;align-items:center;gap:8px;flex:none;}',
       '.ce-mode-toggle{display:inline-flex;border:1px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-md);overflow:hidden;}',
@@ -185,7 +187,6 @@ window.__ModuleLoader__.load({
       '.ce-fs-rail{flex:1;display:flex;flex-direction:column;align-items:flex-start;padding:8px 5px;}',
       '@media (prefers-reduced-motion: reduce){.ce-sidebar{transition:none;}}',
       // ---- Library header, directory browser and modal ----
-      '.ce-filebar{display:flex;align-items:center;gap:10px;flex:none;box-sizing:border-box;padding:6px 12px;border-bottom:1px solid var(--dsw-alias-border-l1);}',
       '.ce-btn{border:1px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;line-height:20px;padding:2px 10px;cursor:pointer;white-space:nowrap;}',
       '.ce-btn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover);}',
       '.ce-btn:disabled{opacity:0.5;cursor:default;}',
@@ -2721,27 +2722,9 @@ window.__ModuleLoader__.load({
           h('article', { className: 'ce-doc' }, previewNodes));
       }
 
-      const header = h('div', { className: 'ce-header' },
-        h('div', { className: 'ce-title' }, t('view.title')),
-        h('div', { className: 'ce-mode-toggle', role: 'tablist' },
-          h('button', {
-            type: 'button', role: 'tab', 'aria-selected': view === 'files',
-            className: 'ce-mode-btn' + (view === 'files' ? ' ce-mode-active' : ''),
-            onClick: () => setView('files'),
-          }, t('views.files')),
-          h('button', {
-            type: 'button', role: 'tab', 'aria-selected': view === 'books',
-            className: 'ce-mode-btn' + (view === 'books' ? ' ce-mode-active' : ''),
-            onClick: () => setView('books'),
-          }, t('views.books'))),
-        h('div', { className: 'ce-controls' },
-          h('button', {
-            type: 'button', className: 'ce-btn', onClick: () => setDirectoriesOpen(true),
-          }, t('directories.label'))));
-
-      const fileBar = view === 'files' && selectedPath != null
-        ? h('div', { className: 'ce-filebar' },
-            h('div', { className: 'ce-title' }, selectedName),
+      const fileSection = view === 'files' && selectedPath != null
+        ? h('div', { className: 'ce-file-section' },
+            h('div', { className: 'ce-title ce-file-name', title: selectedName }, selectedName),
             h('div', { className: 'ce-controls' },
               h('div', { className: 'ce-mode-toggle', role: 'tablist' },
                 h('button', {
@@ -2763,6 +2746,25 @@ window.__ModuleLoader__.load({
                 onClick: onSave,
               }, saving ? t('save.saving') : t('save.label'))))
         : null;
+
+      const header = h('div', { className: 'ce-header' },
+        h('div', { className: 'ce-title' + (fileSection != null ? ' ce-title-fixed' : '') }, t('view.title')),
+        h('div', { className: 'ce-mode-toggle', role: 'tablist' },
+          h('button', {
+            type: 'button', role: 'tab', 'aria-selected': view === 'files',
+            className: 'ce-mode-btn' + (view === 'files' ? ' ce-mode-active' : ''),
+            onClick: () => setView('files'),
+          }, t('views.files')),
+          h('button', {
+            type: 'button', role: 'tab', 'aria-selected': view === 'books',
+            className: 'ce-mode-btn' + (view === 'books' ? ' ce-mode-active' : ''),
+            onClick: () => setView('books'),
+          }, t('views.books'))),
+        h('div', { className: 'ce-controls' },
+          h('button', {
+            type: 'button', className: 'ce-btn', onClick: () => setDirectoriesOpen(true),
+          }, t('directories.label'))),
+        fileSection);
 
       let content;
       if (settings.status === 'loading') {
@@ -2786,7 +2788,6 @@ window.__ModuleLoader__.load({
       } else {
         content = h('div', { className: 'ce-main' },
           h('div', { className: 'ce-content' },
-            fileBar,
             view === 'files' && saveError != null
               ? h('div', { className: 'ce-save-error' }, saveError)
               : null,

@@ -109,8 +109,11 @@ shows PDF books in a cover gallery. The Host half serves a same-origin
   `host/routes.js`, add a test in `test/library.test.mjs`, and update
   `docs/ARCHITECTURE.md`.
 - **Add a tool/action to the Library UI:** edit `LibraryPage`'s header
-  (`header`) or the Books toolbar. Keep UI state in React hooks; use
-  `apiJson`/`fetchBytes` for Host access and `t(...)` for visible text.
+  (`header`) or the Books toolbar. The selected file's filename and
+  Edit/Preview/type/Save controls share the top header (do not reintroduce a
+  separate file bar); the PDF toolbar remains inside `PdfViewer`. Keep UI state
+  in React hooks; use `apiJson`/`fetchBytes` for Host access and `t(...)` for
+  visible text.
 - **Add a locale:** extend every dictionary in `client.js`'s `apply` and add
   `locale/<id>.json`; all locales fall back to English but new keys should be
   translated.

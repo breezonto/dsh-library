@@ -135,10 +135,13 @@ serves module JavaScript, wasm, cmap, font, and text content types.
   `DSH Plaza | Library` while `library` is active (Plaza shell branding defers
   for that panel).
 - **`LibraryPage`** — owns `view` (`files`/`books`), `cwd`, `selectedPath`,
-  the settings dialog state, and the text draft/mode/saving state. It keeps
-  `cwd` inside the mounted directories, restores `dsh-library.lastCwd`, clears
-  selection when a mount is removed, and opens a book from the gallery by
-  switching to the file view.
+  the settings dialog state, and the text draft/mode/saving state. The top
+  Library header carries the Library title, the **Files**/**Books** switch, the
+  **Directories** button, and—when a file is selected—the filename, the
+  Edit/Preview switch, the type label, and **Save**; the PDF toolbar stays inside
+  `PdfViewer`. The page keeps `cwd` inside the mounted directories, restores
+  `dsh-library.lastCwd`, clears selection when a mount is removed, and opens a
+  book from the gallery by switching to the file view.
 - **`LibraryBoundary`** — error boundary; a render error shows a message
   instead of blanking the panel.
 - **`ZoomImage`** — image preview with bounded zoom/pan.
